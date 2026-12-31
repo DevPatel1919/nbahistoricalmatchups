@@ -2,12 +2,18 @@
 // validated, rate-limited, tallied by a trigger, and read back as one row.
 
 import { env } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import meta from "../../frontend/public/data/daily/meta.json";
 import { DAILY_LAUNCH_DATE, DAILY_WINDOW, openPuzzle, utcPuzzleNumber } from "../src/daily";
 import { LIMITS } from "../src/ratelimit";
 import { call, freshIp, post, type CallInit } from "./helpers";
 import { measure } from "./meter";
+
+// The clock is pinned to noon UTC on puzzle #12, so these tests don't depend on
+// how close the real date is to the launch (n - 2 must be a valid number too).
+const PINNED_NOW = Date.parse(meta.launchDate + "T12:00:00Z") + 11 * 86_400_000;
+beforeAll(() => void vi.useFakeTimers({ toFake: ["Date"], now: PINNED_NOW }));
+afterAll(() => void vi.useRealTimers());
 
 const ORIGIN = "http://localhost:4317";
 const today = () => utcPuzzleNumber(Date.now());

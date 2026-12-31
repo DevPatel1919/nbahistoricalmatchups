@@ -72,10 +72,10 @@ def test_committed_schedule_passes_every_rule():
 
 @needs_schedule
 def test_committed_schedule_is_a_byte_identical_rebuild(tmp_path):
+    # Rebuilt over a copy, so days already released stay frozen as the builder promises.
     meta = read(COMMITTED / "meta.json")
-    assert meta["launched"] is False
-    out = tmp_path / "rebuild"
-    build.main(["--out", str(out), "--days", str(meta["lastDay"]), "--launch-date", meta["launchDate"]])
+    out = tampered(COMMITTED, tmp_path)
+    build.main(["--out", str(out), "--days", str(meta["lastDay"])])
     # Line endings aside: git's autocrlf may check the committed files out with CRLF.
     for name in ["meta.json"] + ["days/" + str(n) + ".json" for n in range(1, meta["lastDay"] + 1)]:
         committed = (COMMITTED / name).read_bytes().replace(b"\r\n", b"\n")
