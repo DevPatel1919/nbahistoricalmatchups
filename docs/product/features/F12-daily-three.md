@@ -1,11 +1,10 @@
 # F12: Daily Three (a daily pick'em with simulated games)
 
-Status: **Sessions 1–3 merged (PR #18 and PR #19 on 2026-10-07, PR #22 on
-2026-10-10). The `/daily` page is built behind `VITE_DAILY_THREE`, which is
-off in production. Session 4 (crowd stats) is merged (PR #24, 2026-10-10)
-and play-tested on staging, which is up to date with `main`. Session 5
-(launch) is next. Before launch (Session 5) the owner still has to
-accept the Basketball-Reference data rights.** Decided with the owner on
+Status: **Sessions 1–4 merged (PRs #18, #19, #22 and #24, October 2026).
+Session 5 (launch) is prepared: puzzle #1 is 2027-01-01 and the schedule is
+rebuilt from it. `/daily` stays off in production until the owner accepts the
+Basketball-Reference data rights and sets `VITE_DAILY_THREE`. See Session 5's
+record for the steps.** Decided with the owner on
 2026-10-05.
 
 Read first, in order: `CONTRIBUTING.md`, `docs/product/HANDOFF.md`,
@@ -79,7 +78,7 @@ code, not hard rules:
 | Q1 | After the reveal, show the simulator's odds ("Upset! The simulator gave them 31%")? Never before the pick | **Decided 2026-10-10: yes, after each game's final only.** The page names "the model" and gives the winner's chance as a whole percent that never reads 0% or 100% ("Upset! The model gave the 2020–21 Trail Blazers 42%."). The margin is never shown | Session 3 |
 | Q2 | If the player data has no starter flag, how should the starting five be defined? | **Mostly answered by the data (owner, 2026-10-06):** games started from Basketball-Reference (`sumitrodatta/nba-aba-baa-stats`) for every season. Still open: accepting that source's rights, and the 1997–98 Bulls (Kukoč over an injured Pippen). See Session 1's record | Session 1 |
 | Q3 | Does missing a day reset the hot streak? | **Decided 2026-10-07: no.** Only a wrong pick resets it; a missed day resets only the play streak (`MISSED_DAY_RESETS_HOT_STREAK = false` in `daily/stats.ts`) | Session 2 |
-| Q4 | Launch date (puzzle #1) | Set in Session 5, after the staging play-test | Session 5 |
+| Q4 | Launch date (puzzle #1) | **Decided 2026-12-30: 2027-01-01** | Session 5 |
 | Q5 | The share text names the matchups, not the winners (spoiler-free, see "Share text"). The 2026-10-05 mock-up showed winners | **Decided 2026-10-10: name the winners, with the final score.** The recommendation was spoiler-free; the owner chose winners and scores (see "Share text") | Session 3 |
 
 ## The player's day
@@ -1331,3 +1330,81 @@ The two play-test rows stay in staging D1.
    and +14, and a retention limit for `daily_results`.
 5. **Games 1–2 closeness** (Session 2, item 2) can now be judged on
    staging.
+
+### Session 5: launch (prepared 2026-12-31, not live yet)
+
+**Decisions (owner, 2026-12-30).** Puzzle #1 is **2027-01-01** (Q4), and Daily
+Three goes to production for the public.
+
+**What changed**
+
+- `python scripts/build_daily_schedule.py --launch-date 2027-01-01 --launch --days 365`
+  rebuilt the schedule: #1 on 2027-01-01 to #365 on 2027-12-31. It has the same
+  seed and pool, so the matchups for each number are the ones staging had;
+  only the dates moved.
+- `meta.json` now has `launched: true`. Days dated before *today + 2* are
+  frozen, and the builder refuses to change the launch date. If the launch
+  slips before anyone has played, revert this commit and rebuild.
+- `test_committed_schedule_is_a_byte_identical_rebuild` now rebuilds over a
+  copy of the committed schedule, because it required `launched: false`.
+- `worker/test/daily.test.ts` pins its clock to puzzle #12. It used the real
+  date, so it failed before launch day and would have failed on puzzle #1.
+
+**Crowd stats are not part of this launch.** The production Worker
+(`DEPLOYMENT.md` phase 3, PR #26) isn't deployed. Without `VITE_DUEL_API` the
+page makes no crowd request and hides the panel. When phase 3 is done, deploy
+the Worker from a `main` that has this schedule. The staging Worker also needs
+a redeploy (`npx wrangler deploy --env staging`), or staging refuses results as
+`puzzle_closed`.
+
+**Steps to go live, in order (each needs the owner's OK)**
+
+1. The owner accepts the Basketball-Reference data rights (Session 1,
+   decision 1). **Still open.**
+2. Merge the launch PR. Production redeploys with `/daily` still off.
+3. In the Pages project's settings, add `VITE_DAILY_THREE` = `1` (Text) to
+   **Production**, then retry the latest production deployment. Do this after
+   step 2: a build with the flag and the old schedule would open on puzzle #93
+   on launch day.
+4. Check the live site: today's puzzle, the share text, the stats and the
+   explorer.
+
+**Rollback:** remove `VITE_DAILY_THREE` from Production and retry the
+deployment.
+
+**Extending the schedule.** The last puzzle is 2027-12-31.
+`verify_daily_data.py` starts failing on 2027-11-02 (under 60 days left).
+Before then, run
+`python scripts/build_daily_schedule.py --days 730`, then the verifier, and
+merge.
+
+**Annual refresh, after the Finals**
+
+1. Re-run the pipeline and the static export (`CONTRIBUTING.md`).
+2. `python scripts/export_daily_data.py` adds the new season's teams to the
+   pool.
+3. `python scripts/build_daily_schedule.py --days <n>` regenerates only
+   unreleased days. Pass the current `lastDay` or more; the default of 365
+   would shorten an extended schedule.
+4. Run `verify_daily_data.py` and the tests, then merge.
+
+**Verification (2026-12-31)**
+
+- `npm run build` and `npm run lint` are clean, and 238 unit tests pass.
+- Playwright: 77 of 80 passed. One failed, `ranked.spec.ts` "a friend duel by
+  invite link" (a confidence label covers its radio button). It fails the same
+  way on `main` and is duel mode, not Daily Three. The leaderboard test after
+  it did not run, and the live local-Worker crowd test skips itself until
+  launch day.
+- Worker: `tsc` passes and 175 tests pass.
+- `python -m pytest tests`: 412 passed, 40 skipped (including those that need
+  the raw or processed data).
+- `verify_daily_data.py`: OK, 365 days.
+- Not run: `test_pregame_leakage.py` and `verify_static_export.py` need
+  `data/processed/`, which this machine did not have. Nothing they check
+  changed.
+- A production build with `VITE_DAILY_THREE=1` and no `VITE_DUEL_API`, played
+  in Chromium with the clock pinned (New York): "Daily Three starts on Friday,
+  January 1." on December 31; puzzle #1 a minute after midnight, played to the
+  results with no crowd panel and no crowd request; #365 on 2027-12-31; the
+  explorer still works.
