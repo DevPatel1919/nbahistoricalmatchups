@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { shortTeamLabel } from "../../daily/share";
 import type { Side } from "../../daily/types";
 import {
@@ -10,16 +10,21 @@ import {
   fullTeamName,
   gameSecondsAt,
   oddsLine,
+  playbackClock,
   playText,
   playsBy,
   scoreAfter,
   seasonTeamName,
   skipGame,
+  skipQuarter,
 } from "../../lib/dailyFormat";
 import type { PuzzleGame } from "../../lib/dailyPuzzle";
-import DailyCourt from "./DailyCourt";
+import { courtShots, landedBy, periodAt } from "../../lib/liveSim";
+import LiveCourt from "../live/LiveCourt";
 
-const TICK_MS = 100;
+const TICK_MS = 40;
+/** A background tab stops ticking; the game waits for it instead of jumping ahead. */
+const MAX_STEP_MS = 250;
 const TICKER_LINES = 4;
 
 interface Props {
@@ -30,8 +35,9 @@ interface Props {
 }
 
 /**
- * Plays the day's games one after another, about 10 seconds each: a
- * scoreboard, the quarter clock, and the last few scoring plays. The ticking
+ * Plays the day's games one after another, about 25 seconds a quarter: a
+ * scoreboard, the quarter clock, shots landing on the court, and the last few
+ * scoring plays. The ticking
  * board is hidden from screen readers; a polite live region announces each
  * game's start and final instead.
  */
@@ -52,7 +58,7 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
     let last = Date.now();
     const timer = window.setInterval(() => {
       const now = Date.now();
-      const delta = now - last;
+      const delta = Math.min(MAX_STEP_MS, now - last);
       last = now;
       setClock((c) => advanceReveal(c, delta, games.length));
     }, TICK_MS);
@@ -65,7 +71,9 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
 
   const current = games[clock.index];
   const { teams, sim, game } = current;
+  const shots = useMemo(() => courtShots(sim), [sim]);
   const final = atFinal(clock);
+  const { quarter } = periodAt(clock.elapsed);
   const t = final ? Infinity : gameSecondsAt(clock.elapsed);
   const shown = final ? sim.plays.length : playsBy(sim, t);
   const score = final ? sim.final : scoreAfter(sim, shown);
@@ -103,14 +111,29 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
             <span className="daily-board__points scoreboard">{score[side]}</span>
           </div>
         ))}
-        <div className="daily-board__clock scoreboard">{final ? "Final" : clockText(t)}</div>
-        <DailyCourt play={final ? undefined : sim.plays[shown - 1]} />
+        <div className="daily-board__clock scoreboard">{final ? "Final" : playbackClock(clock.elapsed)}</div>
+        <LiveCourt
+          key={clock.index}
+          shots={shots}
+          landed={final ? shots.length : landedBy(shots, clock.elapsed)}
+          elapsed={clock.elapsed}
+          quarter={final ? null : quarter}
+        />
+        <div className="live-board__key">
+          <span className="live-key live-key--made">Made</span>
+          <span className="live-key live-key--missed">Missed</span>
+        </div>
       </div>
 
       <div className="picker-actions daily-reveal__actions">
         <button type="button" className="btn btn--primary btn--big" onClick={() => setClock((c) => skipGame(c, games.length))}>
           {final ? (isLast ? "See results" : "Next game") : "Skip"}
         </button>
+        {!final && quarter < 3 && (
+          <button type="button" className="btn" onClick={() => setClock(skipQuarter)}>
+            Next quarter
+          </button>
+        )}
         <button type="button" className="btn" onClick={() => onDone()}>
           Skip all
         </button>
@@ -134,7 +157,7 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
         ))}
       </ol>
 
-      <p className="daily-final__label">{SIMULATED_GAME_LABEL}</p>
+      <p className="daily-final__label">{SIMULATED_GAME_LABEL} Shot spots and misses are made up for the court, not taken from real shot charts.</p>
     </section>
   );
 }

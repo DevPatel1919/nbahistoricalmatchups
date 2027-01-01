@@ -9,6 +9,7 @@ import { track, type MatchupEntry, type ShareVariant } from "../lib/analytics";
 import { experimentVariant, markCoreJobDone } from "../lib/visitor";
 import { drawMatchupCard } from "../share/cards";
 import { matchupCardData } from "../share/cardData";
+import LiveGame from "../components/live/LiveGame";
 import WinnerCard from "../components/WinnerCard";
 import VenuePicker from "../components/VenuePicker";
 import SeriesOdds from "../components/SeriesOdds";
@@ -30,6 +31,33 @@ function entryFor(state: unknown, via: string | null): MatchupEntry {
   return "direct";
 }
 
+/**
+ * Picking a matchup on the site plays its game first, then shows the model's
+ * numbers. A link opened directly shows the numbers at once, with the game
+ * behind a button. Remembered per navigation, so Back or a reload never makes
+ * the visitor sit through the same game twice.
+ */
+const WATCHED_KEY = "ct:watched-game";
+
+function gameComesFirst(state: unknown, locationKey: string): boolean {
+  if (!(state as { entry?: MatchupEntry } | null)?.entry) return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  try {
+    return !(sessionStorage.getItem(WATCHED_KEY) ?? "").split(",").includes(locationKey);
+  } catch {
+    return true; // Storage blocked: the game just plays again.
+  }
+}
+
+function rememberWatched(locationKey: string): void {
+  try {
+    const keys = (sessionStorage.getItem(WATCHED_KEY) ?? "").split(",").filter((k) => k && k !== locationKey);
+    sessionStorage.setItem(WATCHED_KEY, [...keys, locationKey].slice(-50).join(","));
+  } catch {
+    // Storage blocked: nothing to remember.
+  }
+}
+
 // Ask the Court (F13) is built only with VITE_ASK_COURT=1 and the Worker (lib/askFlag.ts).
 const AskPanel = import.meta.env.VITE_ASK_COURT === "1" && import.meta.env.VITE_DUEL_API ? lazy(() => import("../components/ask/AskPanel")) : null;
 
@@ -48,6 +76,8 @@ export default function ResultPage() {
   const [loaded, setLoaded] = useState<{ pair: string; result: OpponentResult } | null>(null);
   // The pair whose challenge the visitor has answered, and their pick.
   const [answer, setAnswer] = useState<{ pair: string; key: string } | null>(null);
+  // The navigation whose game has reached its final.
+  const [watched, setWatched] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [changing, setChanging] = useState<"a" | "b" | null>(null);
@@ -88,7 +118,9 @@ export default function ResultPage() {
   const visit = (location.state as { visit?: string } | null)?.visit ?? location.key;
   const isCanonical = teamA && teamB ? canonicalOrder(teamA.key, teamA.season, teamB.key, teamB.season)[0] === teamA.key : false;
   const challengeOpen = via === "challenge" && (answer === null || answer.pair !== pair);
-  const shown = result !== null && !challengeOpen;
+  const gameFirst = gameComesFirst(location.state, visit);
+  const numbersOpen = !gameFirst || watched === visit;
+  const shown = result !== null && !challengeOpen && numbersOpen;
 
   useEffect(() => {
     // The canonical-order check below can redirect the SAME mounted ResultPage
@@ -261,45 +293,61 @@ export default function ResultPage() {
               {(result.p >= 0.5) === (answeredTeam.key === teamA.key) ? "The model agrees." : "The model disagrees."}
             </p>
           )}
-          {homeCourt && <VenuePicker teamA={teamA} teamB={teamB} home={home} onChange={handleVenue} />}
-          <WinnerCard teamA={teamA} teamB={teamB} p={result.p} m={result.m} />
-          <SeriesOdds teamA={teamA} teamB={teamB} seriesP={bestOfSeven(neutral, home, homeCourt)} home={home} />
-          <StatComparison teamA={teamA} teamB={teamB} />
-          {AskPanel && (
-            <Suspense fallback={null}>
-              <AskPanel key={teamA.key + "|" + teamB.key} pair={{ a: teamA.key, b: teamB.key }} />
-            </Suspense>
-          )}
+          <LiveGame
+            key={`${visit}|${pair}|${result.p}`}
+            teamA={teamA}
+            teamB={teamB}
+            p={result.p}
+            m={result.m}
+            autoStart={gameFirst}
+            onFinal={() => {
+              rememberWatched(visit);
+              setWatched(visit);
+            }}
+          />
+          {numbersOpen && (
+            <>
+              {homeCourt && <VenuePicker teamA={teamA} teamB={teamB} home={home} onChange={handleVenue} />}
+              <WinnerCard teamA={teamA} teamB={teamB} p={result.p} m={result.m} />
+              <SeriesOdds teamA={teamA} teamB={teamB} seriesP={bestOfSeven(neutral, home, homeCourt)} home={home} />
+              <StatComparison teamA={teamA} teamB={teamB} />
+              {AskPanel && (
+                <Suspense fallback={null}>
+                  <AskPanel key={teamA.key + "|" + teamB.key} pair={{ a: teamA.key, b: teamB.key }} />
+                </Suspense>
+              )}
 
-          <div className="result-actions">
-            <button type="button" className="btn" onClick={handleCopyLink}>
-              Copy link{copied && <span className="copy-feedback">Copied!</span>}
-            </button>
-            <ShareImageButton
-              draw={(ctx) => drawMatchupCard(ctx, matchupCardData(teamA, teamB, neutral, home, homeCourt))}
-              filename={`${buildMatchupSlug(teamA.key, teamB.key)}.png`}
-              title={`${teamA.season} ${teamA.name} vs ${teamB.season} ${teamB.name}`}
-              onShared={() => track({ name: "matchup_shared", surface: "result-page", shareMethod: "image", variant: shareVariant() })}
-            />
-            <button type="button" className="btn" onClick={() => setChanging(changing === "a" ? null : "a")}>
-              Change {teamA.name}
-            </button>
-            <button type="button" className="btn" onClick={() => setChanging(changing === "b" ? null : "b")}>
-              Change {teamB.name}
-            </button>
-            <RandomMatchupButton teams={teams} label="Random matchup" />
-          </div>
+              <div className="result-actions">
+                <button type="button" className="btn" onClick={handleCopyLink}>
+                  Copy link{copied && <span className="copy-feedback">Copied!</span>}
+                </button>
+                <ShareImageButton
+                  draw={(ctx) => drawMatchupCard(ctx, matchupCardData(teamA, teamB, neutral, home, homeCourt))}
+                  filename={`${buildMatchupSlug(teamA.key, teamB.key)}.png`}
+                  title={`${teamA.season} ${teamA.name} vs ${teamB.season} ${teamB.name}`}
+                  onShared={() => track({ name: "matchup_shared", surface: "result-page", shareMethod: "image", variant: shareVariant() })}
+                />
+                <button type="button" className="btn" onClick={() => setChanging(changing === "a" ? null : "a")}>
+                  Change {teamA.name}
+                </button>
+                <button type="button" className="btn" onClick={() => setChanging(changing === "b" ? null : "b")}>
+                  Change {teamB.name}
+                </button>
+                <RandomMatchupButton teams={teams} label="Random matchup" />
+              </div>
 
-          {changing && (
-            <div style={{ marginTop: 16 }}>
-              <SearchPicker
-                teams={teams}
-                excludeKey={changing === "a" ? teamB.key : teamA.key}
-                placeholder={`Replace ${changing === "a" ? teamA.name : teamB.name} with...`}
-                onSelect={(t) => handleSwap(changing, t)}
-                autoFocus
-              />
-            </div>
+              {changing && (
+                <div style={{ marginTop: 16 }}>
+                  <SearchPicker
+                    teams={teams}
+                    excludeKey={changing === "a" ? teamB.key : teamA.key}
+                    placeholder={`Replace ${changing === "a" ? teamA.name : teamB.name} with...`}
+                    onSelect={(t) => handleSwap(changing, t)}
+                    autoFocus
+                  />
+                </div>
+              )}
+            </>
           )}
         </>
       ) : (

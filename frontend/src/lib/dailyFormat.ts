@@ -8,6 +8,7 @@
 import { BENCH, GAME_SECONDS, clockAt, type SimGame, type SimPlay } from "../daily/sim";
 import type { Side, SigStat, Starter } from "../daily/types";
 import { formatPercent } from "./duelFormat";
+import { PLAYBACK_MS, gameTimeAt, nextQuarterAt, periodAt } from "./liveSim";
 
 // ---------------------------------------------------------------------------
 // Teams and cards
@@ -105,10 +106,10 @@ export function nextPickStep(picks: readonly (Side | null)[], step: number): num
 }
 
 // ---------------------------------------------------------------------------
-// Reveal timing: about 10 seconds a game, then a short pause on the final.
+// Reveal timing: the live game's 25 seconds a quarter (lib/liveSim.ts), then a short pause on the final.
 // ---------------------------------------------------------------------------
 
-export const REVEAL_GAME_MS = 10_000;
+export const REVEAL_GAME_MS = PLAYBACK_MS;
 export const REVEAL_PAUSE_MS = 3_000;
 
 export type RevealClock = { index: number; elapsed: number; done: boolean };
@@ -117,7 +118,14 @@ export const REVEAL_START: RevealClock = { index: 0, elapsed: 0, done: false };
 
 /** Game seconds shown after `elapsed` real milliseconds of a game's reveal. */
 export function gameSecondsAt(elapsed: number): number {
-  return Math.min(GAME_SECONDS, Math.max(0, Math.floor((elapsed / REVEAL_GAME_MS) * GAME_SECONDS)));
+  return Math.floor(gameTimeAt(Math.max(0, elapsed)));
+}
+
+/** The scoreboard clock while a game plays: "Q2 7:41", "End Q1", "Halftime", "Final". */
+export function playbackClock(elapsed: number): string {
+  const { quarter, resting } = periodAt(elapsed);
+  if (resting) return quarter === 1 ? "Halftime" : `End Q${quarter + 1}`;
+  return clockText(gameSecondsAt(elapsed));
 }
 
 export function atFinal(clock: RevealClock): boolean {
@@ -142,6 +150,11 @@ export function skipGame(clock: RevealClock, games: number): RevealClock {
   if (clock.done) return clock;
   if (clock.elapsed < REVEAL_GAME_MS) return { ...clock, elapsed: REVEAL_GAME_MS };
   return nextGame(clock, games);
+}
+
+/** Next quarter: jumps to the next quarter's start, or from the fourth to the final. */
+export function skipQuarter(clock: RevealClock): RevealClock {
+  return atFinal(clock) ? clock : { ...clock, elapsed: nextQuarterAt(clock.elapsed) };
 }
 
 // ---------------------------------------------------------------------------
