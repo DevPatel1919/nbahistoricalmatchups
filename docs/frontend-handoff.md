@@ -30,7 +30,7 @@ Settled with the owner. Do not silently revisit; raise it if one blocks you.
 | 9 | URLs | `/1998-bulls-vs-2017-warriors`, canonical order, reverse redirects |
 | 10 | Series odds | Each game independent at neutral win probability |
 | 11 | Stat rows | Six: record, net rating, offensive rating, defensive rating, pace, true shooting % |
-| 12 | Theme | Dark by default with a light toggle; independent basketball identity subject to F00 brand review |
+| 12 | Theme | One dark look, "Arena night" (owner, 2026-12-31; replaced the light toggle): dark arena, flat chunky blocks, heavy condensed headings, fixed orange and blue sides. Independent basketball identity subject to F00 brand review |
 | 13 | Analytics | Cloudflare Web Analytics |
 | 14 | Data refresh | Manual, once a year after the Finals |
 | 15 | Repo layout | `frontend/` folder in this repo |
@@ -197,6 +197,8 @@ A single search box is the primary path: typing `bulls 98`, `98 bulls` or `2017 
 - **Share:** copy-link button, plus a "play them again" control to swap either team.
 
 ### Visual direction
+
+**Superseded on 2026-12-31 by "Arena night"** (decision 12); `frontend/src/index.css` is the source of truth for colours and type. The original direction is kept below for context.
 
 Dark by default, with a light toggle that persists in `localStorage`. The feel should be *arena at tip-off*, not a generic dashboard, while staying clearly unofficial:
 

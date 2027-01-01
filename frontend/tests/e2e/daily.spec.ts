@@ -75,9 +75,12 @@ async function openDay(page: Page, n: number) {
 }
 
 async function pick(page: Page, picks: Side[]) {
+  // One game at a time; a click on a team moves on by itself.
   for (const [i, side] of picks.entries()) {
-    await page.locator(".daily-game").nth(i).locator(".daily-team").nth(side).click();
+    await expect(page.getByRole("heading", { name: `Game ${i + 1}: who wins?` })).toBeVisible();
+    await page.locator(".daily-team").nth(side).click();
   }
+  await expect(page.getByRole("heading", { name: `Game ${picks.length}: who wins?` })).toBeHidden();
 }
 
 async function lockIn(page: Page) {
@@ -103,29 +106,40 @@ test("a full play-through: cards, picks, lock-in, the reveal, and results", asyn
   const picks = picksScoring(N, 2);
   await openDay(page, N);
 
-  // Before lock-in: three games, the featured one marked, and nothing the model says.
-  await expect(page.locator(".daily-game")).toHaveCount(3);
-  await expect(page.locator(".daily-game").nth(2)).toContainText("Featured");
-  const before = await page.locator("main").innerText();
-  expect(before).not.toMatch(/\d%|by about|Final|Upset|favourites/);
-  for (const g of day.games) {
-    expect(before).not.toContain(String(Math.round(g.p * 100)) + "%");
-  }
-  await expect(page.locator(".daily-starter")).toHaveCount(30);
-
-  const lock = page.getByRole("button", { name: "Lock in picks" });
-  await expect(lock).toBeDisabled();
+  // Before lock-in: one game at a time, and nothing the model says on any of them.
+  const noModel = async () => {
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/\d%|by about|Final|Upset|favourites/);
+    for (const g of day.games) expect(text).not.toContain(String(Math.round(g.p * 100)) + "%");
+  };
+  const game = page.locator(".daily-game");
+  await expect(game).toHaveCount(1);
+  await expect(page.locator(".daily-starter")).toHaveCount(10);
+  await expect(page.getByRole("button", { name: "Next game" })).toBeDisabled();
+  await noModel();
   await pick(page, [1, 1]);
   await expect(page.getByText("2 of 3 picked")).toBeVisible();
-  await expect(lock).toBeDisabled();
-  // Picks can change until lock-in.
-  await pick(page, picks);
+  await expect(page.getByRole("heading", { name: "Game 3: who wins?" })).toBeFocused();
+  await expect(game).toContainText("Featured");
+  await noModel();
+  await page.locator(".daily-team").nth(picks[2]).click();
+
+  // The review lists the picks, and each can change until lock-in.
+  await expect(page.getByRole("heading", { name: "Your three winners" })).toBeFocused();
+  await noModel();
+  for (const i of [0, 1]) {
+    await page.locator(".daily-review__pick").nth(i).click();
+    await expect(page.getByRole("heading", { name: `Game ${i + 1}: who wins?` })).toBeVisible();
+    await page.locator(".daily-team").nth(picks[i]).click();
+    await expect(page.getByRole("heading", { name: "Your three winners" })).toBeVisible();
+  }
+  const lock = page.getByRole("button", { name: "Lock in picks" });
   await expect(lock).toBeEnabled();
   await lock.click();
 
   // Game 1 plays on a clock; Skip jumps to its final.
   await expect(page.getByRole("heading", { name: /Game 1 of 3/ })).toBeVisible();
-  await page.clock.runFor(5_000);
+  await page.clock.runFor(3_000);
   await expect(page.locator(".daily-board__clock")).toHaveText(/^Q\d \d+:\d\d$/);
   await expect(page.locator(".daily-board")).not.toContainText("Final");
   await expect(page.locator(".daily-reveal")).toContainText("One simulated game");
@@ -136,13 +150,13 @@ test("a full play-through: cards, picks, lock-in, the reveal, and results", asyn
   await expect(page.locator(".daily-reveal .daily-final__odds")).toContainText("The model");
   await page.getByRole("button", { name: "Next game" }).click();
 
-  // Game 2 runs its ~20 seconds and moves on to game 3 on its own.
+  // Game 2 runs its ~10 seconds and moves on to game 3 on its own.
   await expect(page.getByRole("heading", { name: /Game 2 of 3/ })).toBeVisible();
-  await page.clock.runFor(20_500);
+  await page.clock.runFor(10_500);
   await expect(page.locator(".daily-board__clock")).toHaveText("Final");
   await page.clock.runFor(3_000);
   await expect(page.getByRole("heading", { name: /Game 3 of 3/ })).toBeVisible();
-  await page.clock.runFor(23_500);
+  await page.clock.runFor(13_500);
 
   // Results.
   await expect(page.getByRole("heading", { name: "You went 2/3" })).toBeVisible();
@@ -265,25 +279,28 @@ test.describe("reduced motion", () => {
 test.describe("at 375px", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test("fits without sideways scrolling in both themes, and plays by keyboard", async ({ page }) => {
+  test("fits without sideways scrolling, and plays by keyboard", async ({ page }) => {
     await openDay(page, N);
     const noOverflow = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     await noOverflow();
-    await page.getByRole("button", { name: /switch to light theme/i }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await noOverflow();
 
-    // Keyboard only: Space picks, Tab moves to the next game, Enter locks in.
+    // Keyboard only: the arrows and Space pick without moving on, and Next moves.
     const picks = picksScoring(N, 3);
-    await page.getByRole("radio").first().focus();
     for (const [i, side] of picks.entries()) {
+      const radios = page.getByRole("group", { name: `Pick the winner of game ${i + 1}` }).getByRole("radio");
+      if (i > 0) await expect(page.getByRole("heading", { name: `Game ${i + 1}: who wins?` })).toBeFocused();
+      await radios.first().focus();
+      await page.keyboard.press("Space");
       if (side === 1) await page.keyboard.press("ArrowRight");
-      else await page.keyboard.press("Space");
-      await expect(page.getByRole("group", { name: `Pick the winner of game ${i + 1}` }).getByRole("radio").nth(side)).toBeChecked();
-      await page.keyboard.press("Tab");
+      await expect(radios.nth(side)).toBeChecked();
+      await page.clock.runFor(1_000);
+      await expect(radios.nth(side)).toBeVisible();
+      await page.getByRole("button", { name: i === 2 ? "Review picks" : "Next game" }).focus();
+      await page.keyboard.press("Enter");
     }
-    await expect(page.getByRole("button", { name: "Lock in picks" })).toBeFocused();
+    await noOverflow();
+    await page.getByRole("button", { name: "Lock in picks" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: /Game 1 of 3/ })).toBeFocused();
     await noOverflow();
@@ -291,9 +308,6 @@ test.describe("at 375px", () => {
     await page.getByRole("button", { name: "Skip all" }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "You went 3/3" })).toBeFocused();
-    await noOverflow();
-    await page.getByRole("button", { name: /switch to dark theme/i }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await noOverflow();
   });
 });

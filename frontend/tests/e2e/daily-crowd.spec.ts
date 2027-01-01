@@ -60,7 +60,8 @@ function todayN(): number {
 
 async function pickAndLock(page: Page, picks: Side[]) {
   for (const [i, side] of picks.entries()) {
-    await page.locator(".daily-game").nth(i).locator(".daily-team").nth(side).click();
+    await expect(page.getByRole("heading", { name: `Game ${i + 1}: who wins?` })).toBeVisible();
+    await page.locator(".daily-team").nth(side).click();
   }
   await page.getByRole("button", { name: "Lock in picks" }).click();
 }

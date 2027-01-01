@@ -38,17 +38,6 @@ export function formatStatValue(stat: SigStat, value: number): string {
   return value.toFixed(1);
 }
 
-/**
- * PPG first, then the signature stats: "30.4 PPG · 2.2 SPG · .427 3P%". A
- * no-break space keeps each value with its label when the line wraps.
- */
-export function starterStatLine(starter: Pick<Starter, "ppg" | "sig">): string {
-  return [
-    `${starter.ppg.toFixed(1)} PPG`,
-    ...starter.sig.map((s) => `${formatStatValue(s.stat, s.value)} ${s.stat}`),
-  ].join(" · ");
-}
-
 // ---------------------------------------------------------------------------
 // The simulated game
 // ---------------------------------------------------------------------------
@@ -103,10 +92,23 @@ export function oddsLine(p: number, winner: Side, winnerName: string): string {
 export const SIMULATED_GAME_LABEL = "One simulated game. The simulator plays each game at its odds, so upsets happen.";
 
 // ---------------------------------------------------------------------------
-// Reveal timing: about 20 seconds a game, then a short pause on the final.
+// Picking
 // ---------------------------------------------------------------------------
 
-export const REVEAL_GAME_MS = 20_000;
+/** Where a tap moves on to: the next game without a pick, or `picks.length` (the review) once all are picked. */
+export function nextPickStep(picks: readonly (Side | null)[], step: number): number {
+  for (let i = 1; i <= picks.length; i++) {
+    const game = (step + i) % picks.length;
+    if (picks[game] === null) return game;
+  }
+  return picks.length;
+}
+
+// ---------------------------------------------------------------------------
+// Reveal timing: about 10 seconds a game, then a short pause on the final.
+// ---------------------------------------------------------------------------
+
+export const REVEAL_GAME_MS = 10_000;
 export const REVEAL_PAUSE_MS = 3_000;
 
 export type RevealClock = { index: number; elapsed: number; done: boolean };

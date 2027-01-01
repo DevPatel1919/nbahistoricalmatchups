@@ -24,7 +24,7 @@ import {
   scoreAfter,
   seasonLabel,
   skipGame,
-  starterStatLine,
+  nextPickStep,
 } from "../../src/lib/dailyFormat";
 import { buildPuzzle, puzzleWinners, shareTeams } from "../../src/lib/dailyPuzzle";
 import type { IndexData } from "../../src/types";
@@ -40,17 +40,22 @@ describe("card text", () => {
     expect(fullTeamName({ season: 1996, city: "Chicago", name: "Bulls" })).toBe("1995–96 Chicago Bulls");
   });
 
-  it("shows PPG first, then the signature stats, keeping each value with its label", () => {
-    const line = starterStatLine({
-      ppg: 30.4,
-      sig: [
-        { stat: "SPG", value: 2.2 },
-        { stat: "3P%", value: 0.427 },
-      ],
-    });
-    expect(line).toBe("30.4 PPG · 2.2 SPG · .427 3P%");
+  it("writes percentages as .574 and the rest to one decimal", () => {
     expect(formatStatValue("FG%", 0.574)).toBe(".574");
     expect(formatStatValue("3PM", 3)).toBe("3.0");
+  });
+});
+
+describe("nextPickStep", () => {
+  it("moves to the next game without a pick, then to the review", () => {
+    expect(nextPickStep([0, null, null], 0)).toBe(1);
+    expect(nextPickStep([0, 1, null], 1)).toBe(2);
+    expect(nextPickStep([0, 1, 1], 2)).toBe(3);
+  });
+
+  it("returns to the review after changing one pick, and wraps to a skipped game", () => {
+    expect(nextPickStep([1, 1, 1], 0)).toBe(3);
+    expect(nextPickStep([null, 1, 0], 2)).toBe(0);
   });
 });
 
@@ -100,12 +105,12 @@ describe("the reveal clock", () => {
     ],
   };
 
-  it("maps about 20 seconds onto the 48 minutes", () => {
+  it("maps about 10 seconds onto the 48 minutes", () => {
     expect(gameSecondsAt(0)).toBe(0);
     expect(gameSecondsAt(REVEAL_GAME_MS / 2)).toBe(GAME_SECONDS / 2);
     expect(gameSecondsAt(REVEAL_GAME_MS)).toBe(GAME_SECONDS);
     expect(gameSecondsAt(REVEAL_GAME_MS * 3)).toBe(GAME_SECONDS);
-    expect(REVEAL_GAME_MS).toBe(20_000);
+    expect(REVEAL_GAME_MS).toBe(10_000);
   });
 
   it("shows the plays made so far and their running score", () => {

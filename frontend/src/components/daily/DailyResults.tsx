@@ -51,10 +51,10 @@ export default function DailyResults({ puzzle, record, stats, saved, crowd, focu
         </h2>
         <p className="daily-results__streaks">
           <span>
-            <span aria-hidden="true">🔥</span> Play streak <strong className="tabular">{stats.playStreak.current}</strong>
+            Play streak <strong className="tabular">{stats.playStreak.current}</strong>
           </span>
           <span>
-            <span aria-hidden="true">🎯</span> Hot streak <strong className="tabular">{stats.hotStreak.current}</strong>
+            Hot streak <strong className="tabular">{stats.hotStreak.current}</strong>
           </span>
         </p>
         <div className="picker-actions">
@@ -155,15 +155,11 @@ function StatsPanel({ stats, today }: { stats: DailyStats; today: number }) {
           <dd className="scoreboard">{stats.perfectDays}</dd>
         </div>
         <div>
-          <dt>
-            <span aria-hidden="true">🔥</span> Best play streak
-          </dt>
+          <dt>Best play streak</dt>
           <dd className="scoreboard">{stats.playStreak.best}</dd>
         </div>
         <div>
-          <dt>
-            <span aria-hidden="true">🎯</span> Best hot streak
-          </dt>
+          <dt>Best hot streak</dt>
           <dd className="scoreboard">{stats.hotStreak.best}</dd>
         </div>
       </dl>
