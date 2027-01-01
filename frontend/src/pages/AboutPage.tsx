@@ -20,6 +20,8 @@ export default function AboutPage() {
       .catch(() => {});
   }, []);
 
+  const homeCourt = index?.homeCourt;
+
   return (
     <article className="prose">
       <h1>About Court of All Time</h1>
@@ -43,13 +45,17 @@ export default function AboutPage() {
         rating. A separate model gives a rough projected point margin.
       </p>
       <p>
-        Because home court is meaningless when comparing teams from different eras and arenas, every matchup is
-        played at a neutral site: we run the matchup both ways (each team as the nominal home side) and average the
-        two results, so a matchup gives the same answer regardless of which team you look it up from.
+        Every matchup starts on a neutral court: we run it both ways (each team as the home side) and average the two
+        results, so it gives the same answer regardless of which team you look it up from. On a matchup page you can
+        give either team home court instead.
+        {homeCourt &&
+          ` The model learned what that is worth from real games: about ${Math.round(homeCourt.margin)} points, which makes an even matchup ${Math.round((100 * homeCourt.oddsMultiplier) / (1 + homeCourt.oddsMultiplier))}–${Math.round(100 / (1 + homeCourt.oddsMultiplier))} for the home team.`}{" "}
+        It is the same for every team, so it doesn&rsquo;t know that some arenas are tougher than others. Tournaments
+        and Daily Three stay on a neutral court.
       </p>
       <p>
         Best-of-7 series odds are derived directly from the single-game probability, treating each game as an
-        independent trial at that same probability &mdash; it does not model momentum, adjustments, or injuries
+        independent trial &mdash; with home court, the home team hosts four of the seven games. It does not model momentum, adjustments, or injuries
         across a series.
       </p>
 

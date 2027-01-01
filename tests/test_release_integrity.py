@@ -16,6 +16,8 @@ import json
 import shutil
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from src.models import predict_matchup as pm
@@ -259,6 +261,37 @@ def test_static_export_matches_active_release():
         "purpose":                 release.purpose,
         "nonPlayoffExtrapolation": rel.extrapolates_non_playoff_teams(release),
     }
+    assert index["homeCourt"] == rel.home_court_effect(release)
+
+
+def test_home_court_can_be_added_back_to_a_neutral_result():
+    """
+    The site stores neutral numbers only and adds home court back with two
+    constants (frontend/src/lib/homeCourt.ts uses this same formula). That must
+    give what the model itself says with the team at home.
+    """
+    release = rel.load_active_release()
+    effect = rel.home_court_effect(release)
+    k = effect["oddsMultiplier"]
+    c = (k + 1 / k) / 2
+
+    rng = np.random.default_rng(7)
+    diffs = pd.DataFrame(rng.normal(0, 1.5, (500, len(release.columns))), columns=release.columns)
+    home = release.classifier.predict_proba(diffs)[:, 1]
+    away = 1 - release.classifier.predict_proba(-diffs)[:, 1]
+    m_home = release.regressor.predict(diffs)
+    m_away = -release.regressor.predict(-diffs)
+
+    p = (home + away) / 2
+    t = c * (2 * p - 1)
+    odds = (t + np.sqrt(t * t + 4 * p * (1 - p))) / (2 * (1 - p))
+    assert np.abs(odds * k / (1 + odds * k) - home).max() < 1e-4
+    assert np.abs(odds / k / (1 + odds / k) - away).max() < 1e-4
+    assert np.abs((m_home + m_away) / 2 + effect["margin"] - m_home).max() < 0.01
+
+
+def test_home_court_is_not_one_number_for_a_release_that_reads_each_side():
+    assert rel.home_court_effect(rel.load_release(SHIPPED)) is None
 
 
 def test_only_a_playoffs_only_release_extrapolates_non_playoff_teams():

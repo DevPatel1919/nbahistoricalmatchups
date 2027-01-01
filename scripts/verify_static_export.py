@@ -44,6 +44,7 @@ if str(_REPO_ROOT_FOR_IMPORTS) not in sys.path:
 from src.models.model_config import PROFILES_PATH
 from scripts.export_static_site_data import release_info
 from src.models.predict_matchup import get_release, predict_matchup
+from src.models.release import home_court_effect
 
 REPO_ROOT  = Path(__file__).resolve().parent.parent
 DATA_DIR   = REPO_ROOT / "frontend" / "public" / "data"
@@ -96,6 +97,10 @@ def main():
     if index.get("release") != release_info(get_release()):
         print("FAILED: index.json's release block " + str(index.get("release")) + " does not match the active release "
               + str(release_info(get_release())) + ". Re-run scripts/export_static_site_data.py.")
+        sys.exit(1)
+    if index.get("homeCourt") != home_court_effect(get_release()):
+        print("FAILED: index.json's homeCourt " + str(index.get("homeCourt")) + " does not match the active release "
+              + str(home_court_effect(get_release())) + ". Re-run scripts/export_static_site_data.py.")
         sys.exit(1)
     print("Release: " + active)
 

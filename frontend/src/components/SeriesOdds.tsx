@@ -1,17 +1,20 @@
 import type { IndexTeam } from "../types";
-import { seriesWinProbability } from "../lib/series";
+import type { HomeSide } from "../lib/homeCourt";
 
 interface Props {
   teamA: IndexTeam;
   teamB: IndexTeam;
-  p: number; // team A's single-game neutral win probability
+  /** Team A's best-of-7 win probability. */
+  seriesP: number;
+  /** The team with home-court advantage; null on a neutral court. */
+  home: HomeSide;
 }
 
-export default function SeriesOdds({ teamA, teamB, p }: Props) {
-  const winnerIsA = p >= 0.5;
+export default function SeriesOdds({ teamA, teamB, seriesP, home }: Props) {
+  const winnerIsA = seriesP >= 0.5;
   const winner = winnerIsA ? teamA : teamB;
-  const gameProb = winnerIsA ? p : 1 - p;
-  const seriesProb = seriesWinProbability(gameProb);
+  const seriesProb = winnerIsA ? seriesP : 1 - seriesP;
+  const host = home === "a" ? teamA : home === "b" ? teamB : null;
 
   return (
     <div className="series-odds">
@@ -19,7 +22,9 @@ export default function SeriesOdds({ teamA, teamB, p }: Props) {
         In a best-of-7: {winner.city} {winner.name} win the series{" "}
         <strong className="tabular">{Math.round(seriesProb * 100)}%</strong> of the time.
       </div>
-      <div className="series-odds__label">Neutral court, each game independent</div>
+      <div className="series-odds__label">
+        {host ? `${host.season} ${host.name} host 4 of the 7 games` : "Neutral court"}, each game independent
+      </div>
     </div>
   );
 }

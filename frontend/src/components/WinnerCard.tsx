@@ -7,7 +7,7 @@ import CountUpPercent from "./CountUpPercent";
 interface Props {
   teamA: IndexTeam;
   teamB: IndexTeam;
-  /** Team A's neutral win probability and projected margin (positive = A wins by that much). */
+  /** Team A's win probability and projected margin at the chosen venue (positive = A wins by that much). */
   p: number;
   m: number;
 }

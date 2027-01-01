@@ -34,6 +34,8 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pandas as pd
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # ---------------------------------------------------------------------------
@@ -268,6 +270,30 @@ def extrapolates_non_playoff_teams(release: Release) -> bool:
     the exported index.json flag (read by the site) both come from here.
     """
     return trained_on_playoffs_only(release)
+
+
+def home_court_effect(release: Release) -> dict | None:
+    """
+    What the release learned home court is worth, or None if it is not one
+    fixed amount.
+
+    A release that reads only _diff columns (hist-v2) cannot tell home from
+    away by its inputs, so everything it learned about home court sits in its
+    intercepts: two identical teams are a row of zeros, and whatever edge the
+    home side still gets is home court. It is the same for every pair.
+        oddsMultiplier - the home team's win odds are multiplied by this
+        margin         - points added to the home team's projected margin
+    A release with home_/away_ columns (hist-v1) weighs the two sides
+    differently, so its edge varies by pair and no single number describes it.
+    """
+    if not all(c.endswith("_diff") for c in release.columns):
+        return None
+    even = pd.DataFrame([[0.0] * len(release.columns)], columns=release.columns)
+    p_home = float(release.classifier.predict_proba(even)[0][list(release.classifier.classes_).index(1)])
+    return {
+        "oddsMultiplier": round(p_home / (1 - p_home), 4),
+        "margin":         round(float(release.regressor.predict(even)[0]), 2),
+    }
 
 
 def check_profiles(release: Release, profile_columns) -> None:

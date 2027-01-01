@@ -70,3 +70,25 @@ test.describe("reduced motion", () => {
     await expect(page.locator(".live-board__clock")).toHaveText("Final");
   });
 });
+
+test("giving a team home court after the final keeps the numbers up and readies a new game at those odds", async ({ page }) => {
+  await page.goto("/");
+  const search = page.locator(".search-box input");
+  await search.fill("98 bulls");
+  await page.getByRole("option", { name: /Chicago Bulls/ }).first().click();
+  await search.fill("2017 warriors");
+  await page.getByRole("option", { name: /Golden State Warriors/ }).first().click();
+  // The venue waits for the game, like the rest of the numbers.
+  const venue = page.getByRole("group", { name: "Where is the game?" });
+  await expect(page.locator(".live-board")).toBeVisible();
+  await expect(venue).toHaveCount(0);
+  await page.getByRole("button", { name: "Skip to the result" }).click();
+
+  await venue.getByRole("button", { name: "2017 Warriors home" }).click();
+  await expect(page.locator(".winner-card__prob")).toContainText("72.5%");
+  await expect(page.locator(".live-board")).toHaveCount(0);
+  await page.getByRole("button", { name: "Simulate this game" }).click();
+  await page.getByRole("button", { name: "Skip to the result" }).click();
+  await expect(page.locator(".live-board__clock")).toHaveText("Final");
+  await expect(page.locator(".winner-card__prob")).toContainText("72.5%");
+});

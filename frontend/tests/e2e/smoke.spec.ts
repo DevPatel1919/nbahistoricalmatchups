@@ -115,3 +115,22 @@ test("matchup URLs shared before F11 still load", async ({ page }) => {
     await expect(page.locator(".winner-card")).toContainText(name);
   }
 });
+
+test("home court moves the odds, stays in the URL, and can go back to neutral", async ({ page }) => {
+  await page.goto("/1998-bulls-vs-2017-warriors");
+  const prob = page.locator(".winner-card__prob");
+  await expect(prob).toContainText("64.4%");
+
+  await page.getByRole("button", { name: "2017 Warriors home" }).click();
+  await expect(page).toHaveURL(/\?home=2017-warriors$/);
+  await expect(prob).toContainText("72.5%");
+  await expect(page.locator(".winner-card__margin")).toContainText("wins by about 8 pts");
+  await expect(page.locator(".series-odds__label")).toContainText("2017 Warriors host 4 of the 7 games");
+
+  await page.goto("/1998-bulls-vs-2017-warriors?home=1998-bulls");
+  await expect(prob).toContainText("56.2%");
+
+  await page.getByRole("button", { name: "Neutral court" }).click();
+  await expect(page).toHaveURL(/\/1998-bulls-vs-2017-warriors$/);
+  await expect(prob).toContainText("64.4%");
+});

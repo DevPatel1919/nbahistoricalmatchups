@@ -2,9 +2,9 @@
 // never disagree with the result it advertises.
 
 import type { BracketResult, TitleOddsResult } from "../tournament";
-import type { IndexTeam, OpponentResult } from "../types";
+import type { HomeCourtEffect, IndexTeam, OpponentResult } from "../types";
 import { formatMargin } from "../lib/margin";
-import { seriesWinProbability } from "../lib/series";
+import { applyHomeCourt, bestOfSeven, type HomeSide } from "../lib/homeCourt";
 import type { CardTeam, MatchupCardData, TournamentCardData } from "./cards";
 
 function cardTeam(team: IndexTeam): CardTeam {
@@ -17,8 +17,16 @@ function cardTeam(team: IndexTeam): CardTeam {
   };
 }
 
-/** `result` is team A's exported opponent entry for team B. */
-export function matchupCardData(teamA: IndexTeam, teamB: IndexTeam, result: OpponentResult): MatchupCardData {
+/** `neutral` is team A's exported opponent entry for team B; `home` is the team hosting, if any. */
+export function matchupCardData(
+  teamA: IndexTeam,
+  teamB: IndexTeam,
+  neutral: OpponentResult,
+  home: HomeSide = null,
+  effect: HomeCourtEffect | null = null,
+): MatchupCardData {
+  const result = applyHomeCourt(neutral, home, effect);
+  const seriesP = bestOfSeven(neutral, home, effect);
   const winner = result.p >= 0.5 ? "a" : "b";
   const winProbability = winner === "a" ? result.p : 1 - result.p;
   return {
@@ -26,8 +34,9 @@ export function matchupCardData(teamA: IndexTeam, teamB: IndexTeam, result: Oppo
     teamB: cardTeam(teamB),
     winner,
     winProbability,
-    seriesProbability: seriesWinProbability(winProbability),
+    seriesProbability: winner === "a" ? seriesP : 1 - seriesP,
     marginText: formatMargin(Math.abs(result.m)),
+    venueText: !home || !effect ? "on a neutral court" : home === winner ? "at home" : "on the road",
   };
 }
 

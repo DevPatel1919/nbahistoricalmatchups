@@ -25,9 +25,18 @@ export interface ReleaseInfo {
   nonPlayoffExtrapolation?: boolean;
 }
 
+export interface HomeCourtEffect {
+  /** The home team's win odds are multiplied by this. */
+  oddsMultiplier: number;
+  /** Points added to the home team's projected margin. */
+  margin: number;
+}
+
 export interface IndexData {
   generated: string;
   release: ReleaseInfo;
+  /** What the model learned home court is worth; null when it is not one fixed amount. */
+  homeCourt?: HomeCourtEffect | null;
   teams: IndexTeam[];
 }
 
