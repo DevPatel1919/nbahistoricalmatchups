@@ -40,6 +40,7 @@ test("a matchup from the home search fires started, completed, and shared once e
   await input.press("Enter");
   await input.fill("2017 warriors");
   await input.press("Enter");
+  await page.getByRole("button", { name: "Skip to the result" }).click();
   await expect(page.locator(".winner-card__prob")).toContainText("%");
 
   await page.getByRole("button", { name: /Copy link/ }).click();
