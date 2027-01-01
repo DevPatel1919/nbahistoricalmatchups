@@ -180,7 +180,7 @@ Scaffold with Vite (`react-ts`) in `frontend/`.
 
 ### Picker
 
-A single search box is the primary path: typing `bulls 98`, `98 bulls` or `2017 warriors` all match. Match against season, city and nickname, and rank exact nickname matches first. Below it, a browse grid by franchise, then season, for people who don't know what they're looking for. Both must work on a phone.
+A single search box is the primary path: typing `bulls 98`, `98 bulls` or `2017 warriors` all match. Match against season, city and nickname, and rank exact nickname matches first. A team name alone lists every one of its seasons, newest first, in a scrolling list; half-typed years, "2016-17", common short names and small typos match too (`frontend/src/lib/search.ts`). Below it, a browse grid by franchise, then season, for people who don't know what they're looking for. Both must work on a phone.
 
 ### Result page
 

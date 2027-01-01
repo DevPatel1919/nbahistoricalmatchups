@@ -134,3 +134,22 @@ test("home court moves the odds, stays in the URL, and can go back to neutral", 
   await expect(page).toHaveURL(/\/1998-bulls-vs-2017-warriors$/);
   await expect(prob).toContainText("64.4%");
 });
+
+test("a team name alone lists every season in a list that scrolls", async ({ page }) => {
+  await page.goto("/");
+  const input = page.locator(".search-box input");
+  await input.fill("warriors");
+  const options = page.getByRole("option");
+  await expect(options).toHaveCount(41);
+  await expect(options.first()).toContainText("2026");
+
+  const list = page.getByRole("listbox");
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  // Arrowing up from the top wraps to the oldest season and brings it into view.
+  await input.press("ArrowUp");
+  await expect(options.last()).toHaveAttribute("aria-selected", "true");
+  await expect(options.last()).toBeInViewport();
+
+  await input.fill("zzzz");
+  await expect(page.getByText("No team matches that.")).toBeVisible();
+});
