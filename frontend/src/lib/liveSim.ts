@@ -13,7 +13,7 @@
 //
 // This is not the Daily Three engine (daily/sim.ts), whose output is frozen.
 
-import { GAME_SECONDS, QUARTER_SECONDS } from "../daily/sim";
+import { GAME_SECONDS, QUARTER_SECONDS, type SimGame } from "../daily/sim";
 import { createRng, type Rng } from "../tournament/prng";
 import type { IndexTeam } from "../types";
 
@@ -187,6 +187,41 @@ function threeSpot(rng: Rng): { x: number; y: number } {
   return { x: COURT.rimX + distance * Math.cos(angle), y: COURT.rimY + distance * Math.sin(angle) };
 }
 
+/** Typical misses per make, for the court view of a Daily Three game. */
+const MISSES_PER_TWO = 1;
+const MISSES_PER_THREE = 1.8;
+
+/**
+ * A finished Daily Three game as shots for the court. Its engine decides only
+ * the scoring plays, so this gives each one a spot and adds misses around
+ * them. It never changes the score, the clock or the winner, and the same
+ * puzzle always draws the same court.
+ */
+export function courtShots(sim: Pick<SimGame, "seed" | "plays">): LiveShot[] {
+  const rng = createRng(`court:${sim.seed}`);
+  const place = (side: LiveSide, kind: LiveShot["kind"]) => {
+    const zone = pickZone(rng());
+    const spot = kind === "free-throws" ? { x: 19, y: COURT.rimY } : kind === "three" ? threeSpot(rng) : twoSpot(rng, zone.near, zone.far);
+    return side === 0 ? spot : { x: COURT.width - spot.x, y: spot.y };
+  };
+  const shots: Omit<LiveShot, "score">[] = sim.plays.map(({ t, side, kind, points }) => ({ t, side, kind, made: true, points, ...place(side, kind) }));
+  for (const side of [0, 1] as const) {
+    for (const [kind, perMake] of [["two", MISSES_PER_TWO], ["three", MISSES_PER_THREE]] as const) {
+      const makes = sim.plays.filter((play) => play.side === side && play.kind === kind).length;
+      const misses = Math.round(makes * perMake * (0.8 + 0.4 * rng()));
+      for (let i = 0; i < misses; i++) {
+        shots.push({ t: 1 + Math.floor(rng() * (GAME_SECONDS - 1)), side, kind, made: false, points: 0, ...place(side, kind) });
+      }
+    }
+  }
+  shots.sort((a, b) => a.t - b.t); // stable: scoring plays keep their order
+  const score: [number, number] = [0, 0];
+  return shots.map((shot) => {
+    score[shot.side] += shot.points;
+    return { ...shot, score: [score[0], score[1]] };
+  });
+}
+
 /** Each team's shooting over the given shots: [a, b]. */
 export function shootingLines(shots: readonly LiveShot[]): [ShootingLine, ShootingLine] {
   const lines: [ShootingLine, ShootingLine] = [
@@ -235,6 +270,24 @@ export function gameTimeAt(elapsed: number): number {
 /** The real millisecond at which a shot taken at game second t lands. */
 export function playbackAt(t: number): number {
   return (t / QUARTER_SECONDS) * QUARTER_MS + quarterOf(t) * BREAK_MS;
+}
+
+/** How many shots have landed after `elapsed` real milliseconds. */
+export function landedBy(shots: readonly LiveShot[], elapsed: number): number {
+  let lo = 0;
+  let hi = shots.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackAt(shots[mid].t) <= elapsed) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** The quarter on court (0-3), and whether it has just ended and the clock is holding. */
+export function periodAt(elapsed: number): { quarter: number; resting: boolean } {
+  const quarter = Math.min(3, Math.floor(elapsed / (QUARTER_MS + BREAK_MS)));
+  return { quarter, resting: quarter < 3 && elapsed - quarter * (QUARTER_MS + BREAK_MS) >= QUARTER_MS };
 }
 
 /** Skip quarter: the real time at which the quarter now playing (or just ended) gives way to the next. */

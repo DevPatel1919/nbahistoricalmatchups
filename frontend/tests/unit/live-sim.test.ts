@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  COURT, PLAYBACK_MS, QUARTER_MS, gameTimeAt, nextQuarterAt, playbackAt, quarterScores, shootingLines, simulateLiveGame,
+  COURT, PLAYBACK_MS, QUARTER_MS, courtShots, gameTimeAt, nextQuarterAt, playbackAt, quarterScores, shootingLines, simulateLiveGame,
   type LiveTeam,
 } from "../../src/lib/liveSim";
+import type { SimPlay } from "../../src/daily/sim";
 
 const BULLS: LiveTeam = { season: 1998, pace: 89, offRating: 107.7, defRating: 99.8 };
 const WARRIORS: LiveTeam = { season: 2017, pace: 99.8, offRating: 115.6, defRating: 104 };
@@ -71,6 +72,23 @@ describe("live matchup simulation", () => {
   it("finishes for extreme odds, even the impossible upset", () => {
     expect(play("sure", 1, 30).winner).toBe(0);
     expect(play("upset", 0, 30).winner).toBe(1);
+  });
+});
+
+describe("a Daily Three game on the court", () => {
+  const plays = [
+    { t: 100, side: 0, kind: "two", points: 2, scorer: 0, score: [2, 0] },
+    { t: 100, side: 1, kind: "three", points: 3, scorer: 1, score: [2, 3] },
+    { t: 900, side: 1, kind: "free-throws", points: 1, scorer: 1, score: [2, 4] },
+  ] satisfies SimPlay[];
+
+  it("keeps every scoring play and only adds misses", () => {
+    const shots = courtShots({ seed: "x", plays });
+    expect(shots.filter((s) => s.made).map(({ t, side, kind, points, score }) => ({ t, side, kind, points, score }))).toEqual(
+      plays.map(({ t, side, kind, points, score }) => ({ t, side, kind, points, score })),
+    );
+    expect(shots.some((s) => !s.made && s.points === 0)).toBe(true);
+    expect(courtShots({ seed: "x", plays })).toEqual(shots);
   });
 });
 

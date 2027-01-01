@@ -2634,17 +2634,6 @@ select {
   color: var(--accent);
 }
 
-.daily-court {
-  grid-column: 1 / -1;
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.daily-court__ball {
-  transition: transform 0.16s ease-out;
-}
-
 .daily-final__score {
   display: grid;
   gap: 6px;

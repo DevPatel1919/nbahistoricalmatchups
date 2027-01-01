@@ -1422,3 +1422,13 @@ The owner chose the "Arena night" direction from three mockups. What changed on 
 Unchanged: the puzzle schedule, the simulation, stored picks and streaks, the share text, and the rule that nothing
 the model says shows before lock-in. The 10-second reveal and the single theme were the implementer's
 recommendations, which the owner has not separately confirmed.
+
+## Longer reveal (2027-01-01)
+
+The owner asked for Daily Three to play as long as the live matchup game (F02, "Live game"), replacing the
+10-second reveal. Each game now takes 25 seconds a quarter with 2-second breaks, about 1:46, on the same court with
+makes and misses. **Next quarter**, **Skip** and **Skip all** are always there.
+
+`sim-v1`, the schedule, stored picks, streaks and share text are unchanged. The engine decides scoring plays only,
+so `courtShots` (`lib/liveSim.ts`) gives them spots and adds misses for the court, from its own seed. The page says
+both are made up.

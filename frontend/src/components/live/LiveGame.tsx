@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { IndexTeam } from "../../types";
-import { GAME_SECONDS } from "../../daily/sim";
-import { clockText, oddsLine } from "../../lib/dailyFormat";
+import { oddsLine, playbackClock } from "../../lib/dailyFormat";
 import {
   PLAYBACK_MS,
   QUARTER_MS,
-  gameTimeAt,
+  landedBy,
   nextQuarterAt,
-  playbackAt,
-  quarterOf,
+  periodAt,
   quarterScores,
   shootingLines,
   simulateLiveGame,
-  type LiveShot,
   type ShootingLine,
 } from "../../lib/liveSim";
 import LiveCourt from "./LiveCourt";
@@ -92,17 +89,13 @@ export default function LiveGame({ teamA, teamB, p, m, autoStart, onFinal }: Pro
   }
 
   const teams = [teamA, teamB];
-  const t = gameTimeAt(elapsed);
   const landed = over ? game.shots.length : landedBy(game.shots, elapsed);
   const soFar = game.shots.slice(0, landed);
   const score = landed ? soFar[landed - 1].score : [0, 0];
   const lines = shootingLines(soFar);
   const quarters = quarterScores(soFar);
-  const quarter = quarterOf(t);
-  // Between quarters the clock sits at 720, 1440 or 2160, which already belongs to the next one.
-  const resting = !over && t > 0 && t % (GAME_SECONDS / 4) === 0;
-  const played = resting ? quarter - 1 : quarter;
-  const clock = over ? "Final" : resting ? (quarter === 2 ? "Halftime" : `End Q${quarter}`) : clockText(Math.floor(t));
+  const { quarter, resting } = periodAt(elapsed);
+  const clock = playbackClock(elapsed);
 
   const winner = teams[game.winner];
   const winnerLine = `${teamLabel(winner)} win ${game.final[game.winner]}–${game.final[1 - game.winner]}.`;
@@ -130,7 +123,7 @@ export default function LiveGame({ teamA, teamB, p, m, autoStart, onFinal }: Pro
           </div>
         ))}
         <div className="live-board__clock scoreboard">{clock}</div>
-        <LiveCourt key={seed} shots={game.shots} landed={landed} elapsed={elapsed} quarter={over ? null : played} />
+        <LiveCourt key={seed} shots={game.shots} landed={landed} elapsed={elapsed} quarter={over ? null : quarter} />
         <div className="live-board__key">
           <span className="live-key live-key--made">Made</span>
           <span className="live-key live-key--missed">Missed</span>
@@ -185,7 +178,7 @@ export default function LiveGame({ teamA, teamB, p, m, autoStart, onFinal }: Pro
             <tr key={team.key}>
               <th scope="row">{teamLabel(team)}</th>
               {quarters.map((points, q) => (
-                <td key={q}>{over || q <= played ? points[side] : "–"}</td>
+                <td key={q}>{over || q <= quarter ? points[side] : "–"}</td>
               ))}
               <td>{score[side]}</td>
             </tr>
@@ -198,17 +191,6 @@ export default function LiveGame({ teamA, teamB, p, m, autoStart, onFinal }: Pro
       </p>
     </section>
   );
-}
-
-function landedBy(shots: readonly LiveShot[], elapsed: number): number {
-  let lo = 0;
-  let hi = shots.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (playbackAt(shots[mid].t) <= elapsed) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }
 
 function lineText(line: ShootingLine): string {
