@@ -73,5 +73,10 @@ describe("build flag", () => {
   it("hands the app exactly 1 or nothing", () => {
     expect(askCourtDefines({ VITE_ASK_COURT: "true" })).toEqual({ "import.meta.env.VITE_ASK_COURT": '"1"' });
     expect(askCourtDefines({})).toEqual({ "import.meta.env.VITE_ASK_COURT": '""' });
+    // The staging branch always has it; production and PR previews wait for the variable.
+    expect(askCourtDefines({ CF_PAGES_BRANCH: "staging" })).toEqual({ "import.meta.env.VITE_ASK_COURT": '"1"' });
+    for (const branch of ["main", "f13-s6-panel"]) {
+      expect(askCourtDefines({ CF_PAGES_BRANCH: branch })).toEqual({ "import.meta.env.VITE_ASK_COURT": '""' });
+    }
   });
 });
