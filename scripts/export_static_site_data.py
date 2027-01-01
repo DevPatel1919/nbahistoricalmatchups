@@ -58,6 +58,7 @@ from src.models.model_config import PROFILES_PATH
 from src.models.release import (
     check_profiles,
     extrapolates_non_playoff_teams,
+    home_court_effect,
     load_active_release,
     parse_base_stats,
 )
@@ -313,6 +314,10 @@ def main():
     index_payload = {
         "generated": date.today().isoformat(),
         "release":   release_info(release),
+        # What the release learned home court is worth. The site adds it back to
+        # the neutral numbers when a visitor picks a home team
+        # (frontend/src/lib/homeCourt.ts); null hides that choice.
+        "homeCourt": home_court_effect(release),
         "teams": [build_index_entry(profiles.iloc[i]) for i in range(n)],
     }
     if len({t["key"] for t in index_payload["teams"]}) != n:

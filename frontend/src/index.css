@@ -655,6 +655,51 @@ select {
   font-size: 1rem;
 }
 
+/* --- Venue picker -----------------------------------------------------*/
+
+.venue {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+}
+
+.venue__choice {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-dim);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.venue__choice:hover {
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.venue__choice[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.venue__choice--a[aria-pressed="true"] {
+  background: var(--side-a);
+  color: var(--side-text);
+}
+
+.venue__choice--b[aria-pressed="true"] {
+  background: var(--side-b);
+  color: var(--side-text);
+}
+
 /* --- Series odds -----------------------------------------------------*/
 
 .series-odds {

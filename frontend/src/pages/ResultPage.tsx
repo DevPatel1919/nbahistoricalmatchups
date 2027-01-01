@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, Suspense, lazy } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import type { IndexTeam, OpponentResult, ReleaseInfo } from "../types";
+import type { HomeCourtEffect, IndexTeam, OpponentResult, ReleaseInfo } from "../types";
 import { loadIndex, loadTeamFile } from "../lib/dataLoader";
+import { applyHomeCourt, bestOfSeven, type HomeSide } from "../lib/homeCourt";
 import { isExtrapolation } from "../lib/extrapolation";
 import { buildMatchupSlug, canonicalOrder, parseMatchupSlug } from "../lib/slug";
 import { track, type MatchupEntry, type ShareVariant } from "../lib/analytics";
@@ -9,6 +10,7 @@ import { experimentVariant, markCoreJobDone } from "../lib/visitor";
 import { drawMatchupCard } from "../share/cards";
 import { matchupCardData } from "../share/cardData";
 import WinnerCard from "../components/WinnerCard";
+import VenuePicker from "../components/VenuePicker";
 import SeriesOdds from "../components/SeriesOdds";
 import StatComparison from "../components/StatComparison";
 import SearchPicker from "../components/SearchPicker";
@@ -40,6 +42,7 @@ export default function ResultPage() {
 
   const [teams, setTeams] = useState<IndexTeam[] | null>(null);
   const [release, setRelease] = useState<ReleaseInfo | null>(null);
+  const [homeCourt, setHomeCourt] = useState<HomeCourtEffect | null>(null);
   // Keyed by the pair it belongs to, so a result for a previous matchup is
   // discarded during render rather than cleared by a setState in the effect.
   const [loaded, setLoaded] = useState<{ pair: string; result: OpponentResult } | null>(null);
@@ -58,6 +61,7 @@ export default function ResultPage() {
     loadIndex()
       .then((data) => {
         setRelease(data.release);
+        setHomeCourt(data.homeCourt ?? null);
         setTeams(data.teams);
       })
       .catch((e) => {
@@ -75,7 +79,13 @@ export default function ResultPage() {
   // Only the result belonging to the pair currently on screen counts. A result
   // left over from a previous pair is ignored here, during render, so the
   // effect below never has to clear it synchronously.
-  const result = loaded && loaded.pair === pair ? loaded.result : null;
+  const neutral = loaded && loaded.pair === pair ? loaded.result : null;
+  // The venue lives in the URL (?home=<team key>), so a link shows what the sender saw.
+  const homeKey = homeCourt ? searchParams.get("home") : null;
+  const home: HomeSide = homeKey === null ? null : homeKey === keyA ? "a" : homeKey === keyB ? "b" : null;
+  const result = neutral && applyHomeCourt(neutral, home, homeCourt);
+  // Changing the venue replaces the URL but is still the same visit to this matchup.
+  const visit = (location.state as { visit?: string } | null)?.visit ?? location.key;
   const isCanonical = teamA && teamB ? canonicalOrder(teamA.key, teamA.season, teamB.key, teamB.season)[0] === teamA.key : false;
   const challengeOpen = via === "challenge" && (answer === null || answer.pair !== pair);
   const shown = result !== null && !challengeOpen;
@@ -88,7 +98,7 @@ export default function ResultPage() {
     // flight. Guard against that stale response overwriting a newer one.
     let cancelled = false;
     if (!teamA || !teamB || !pair || !isCanonical) return;
-    const startKey = `started|${location.key}|${pair}`;
+    const startKey = `started|${visit}|${pair}`;
     if (!reported.current.has(startKey)) {
       reported.current.add(startKey);
       track({ name: "matchup_started", entrySurface: entryFor(location.state, via) });
@@ -112,12 +122,12 @@ export default function ResultPage() {
     return () => {
       cancelled = true;
     };
-  }, [teamA, teamB, pair, isCanonical, location.key, location.state, via]);
+  }, [teamA, teamB, pair, isCanonical, visit, location.state, via]);
 
   // A matchup is complete when its result is actually on screen.
   useEffect(() => {
     if (!shown || !teamA || !teamB) return;
-    const doneKey = `completed|${location.key}|${pair}`;
+    const doneKey = `completed|${visit}|${pair}`;
     if (reported.current.has(doneKey)) return;
     reported.current.add(doneKey);
     markCoreJobDone();
@@ -127,7 +137,7 @@ export default function ResultPage() {
       teamB: teamB.key,
       extrapolationWarning: isExtrapolation(release, teamA, teamB),
     });
-  }, [shown, teamA, teamB, pair, location.key, release]);
+  }, [shown, teamA, teamB, pair, visit, release]);
 
   if (error) {
     return <p className="center-note">{error}</p>;
@@ -156,20 +166,29 @@ export default function ResultPage() {
     return <Navigate to={`/${buildMatchupSlug(canonicalA, canonicalB)}${location.search}`} state={location.state} replace />;
   }
 
+  const handleVenue = (side: HomeSide) => {
+    const params = new URLSearchParams(location.search);
+    if (side === null) params.delete("home");
+    else params.set("home", side === "a" ? teamA.key : teamB.key);
+    const search = params.toString();
+    navigate(`${location.pathname}${search ? `?${search}` : ""}`, { replace: true, state: { ...location.state, visit } });
+  };
+
   const handleSwap = (side: "a" | "b", newTeam: IndexTeam) => {
     const other = side === "a" ? teamB : teamA;
     const [first, second] = canonicalOrder(newTeam.key, newTeam.season, other.key, other.season);
     const matchup = buildMatchupSlug(first, second);
     setChanging(null);
     track({ name: "matchup_team_swapped", side, matchup });
-    navigate(`/${matchup}`, { state: { entry: "swap" } });
+    // The team that stays keeps its home court.
+    navigate(`/${matchup}${homeKey === other.key ? `?home=${other.key}` : ""}`, { state: { entry: "swap" } });
   };
 
   const shareVariant = () => experimentVariant(SHARE_FRAMING_EXPERIMENT, SHARE_VARIANTS);
 
   const handleCopyLink = async () => {
     const variant = shareVariant();
-    const url = `${window.location.origin}/${buildMatchupSlug(teamA.key, teamB.key)}?via=${variant === "challenge" ? "challenge" : "share"}`;
+    const url = `${window.location.origin}/${buildMatchupSlug(teamA.key, teamB.key)}?via=${variant === "challenge" ? "challenge" : "share"}${home ? `&home=${homeKey}` : ""}`;
     try {
       await navigator.clipboard.writeText(url);
       track({ name: "matchup_shared", surface: "result-page", shareMethod: "copy", variant });
@@ -187,6 +206,8 @@ export default function ResultPage() {
     track({ name: "challenge_answered", agreedWithModel: key === modelPick });
   };
 
+  const host = home === "a" ? teamA : home === "b" ? teamB : null;
+
   if (challengeOpen) {
     return (
       <>
@@ -195,7 +216,9 @@ export default function ResultPage() {
         </div>
         <section className="challenge" aria-labelledby="challenge-heading">
           <p className="challenge__kicker">Someone sent you a matchup</p>
-          <h1 id="challenge-heading">Who wins on a neutral court?</h1>
+          <h1 id="challenge-heading">
+            {host ? `Who wins with the ${host.season} ${host.name} at home?` : "Who wins on a neutral court?"}
+          </h1>
           <p className="challenge__hint">Make your call before you see what the model says.</p>
           <div className="challenge__choices">
             {[teamA, teamB].map((team) => (
@@ -230,7 +253,7 @@ export default function ResultPage() {
         <a href="/">&larr; Pick another matchup</a>
       </div>
 
-      {result ? (
+      {result && neutral ? (
         <>
           {answeredTeam && (
             <p className="challenge__verdict" role="status">
@@ -238,8 +261,9 @@ export default function ResultPage() {
               {(result.p >= 0.5) === (answeredTeam.key === teamA.key) ? "The model agrees." : "The model disagrees."}
             </p>
           )}
+          {homeCourt && <VenuePicker teamA={teamA} teamB={teamB} home={home} onChange={handleVenue} />}
           <WinnerCard teamA={teamA} teamB={teamB} p={result.p} m={result.m} />
-          <SeriesOdds teamA={teamA} teamB={teamB} p={result.p} />
+          <SeriesOdds teamA={teamA} teamB={teamB} seriesP={bestOfSeven(neutral, home, homeCourt)} home={home} />
           <StatComparison teamA={teamA} teamB={teamB} />
           {AskPanel && (
             <Suspense fallback={null}>
@@ -252,7 +276,7 @@ export default function ResultPage() {
               Copy link{copied && <span className="copy-feedback">Copied!</span>}
             </button>
             <ShareImageButton
-              draw={(ctx) => drawMatchupCard(ctx, matchupCardData(teamA, teamB, result))}
+              draw={(ctx) => drawMatchupCard(ctx, matchupCardData(teamA, teamB, neutral, home, homeCourt))}
               filename={`${buildMatchupSlug(teamA.key, teamB.key)}.png`}
               title={`${teamA.season} ${teamA.name} vs ${teamB.season} ${teamB.name}`}
               onShared={() => track({ name: "matchup_shared", surface: "result-page", shareMethod: "image", variant: shareVariant() })}

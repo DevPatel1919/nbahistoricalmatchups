@@ -21,7 +21,7 @@ Settled with the owner. Do not silently revisit; raise it if one blocks you.
 |---|---|---|
 | 1 | Audience | Public fun site for fans |
 | 2 | Model | The versioned historical-entertainment release approved by F01 |
-| 3 | Home court | Always neutral, no toggle |
+| 3 | Home court | Neutral by default. Since 2027-01-01 (Dev's request) a matchup page can give either team home court: `homeCourt` in index.json, applied by `frontend/src/lib/homeCourt.ts`. Tournaments and Daily Three stay neutral |
 | 4 | Team names | The name used that season (2005 Seattle SuperSonics) |
 | 5 | Serving | Precompute every matchup, host static files |
 | 6 | Stack | React + TypeScript + Vite |

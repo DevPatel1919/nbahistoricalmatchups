@@ -35,12 +35,14 @@ export interface MatchupCardData {
   teamA: CardTeam;
   teamB: CardTeam;
   winner: "a" | "b";
-  /** The winner's single-game neutral win probability. */
+  /** The winner's single-game win probability at this venue. */
   winProbability: number;
   /** The winner's best-of-7 series probability. */
   seriesProbability: number;
   /** e.g. "wins by about 4 pts". */
   marginText: string;
+  /** "on a neutral court", "at home" or "on the road", from the winner's side. */
+  venueText: string;
 }
 
 export interface TournamentCardData {
@@ -180,7 +182,7 @@ export function drawMatchupCard(ctx: Ctx, data: MatchupCardData): void {
   ctx.fillText(percent(data.winProbability), CARD_WIDTH / 2, 448);
 
   ctx.fillStyle = COLORS.text;
-  const line = `${winner.season} ${winner.name} win on a neutral court, ${data.marginText}`;
+  const line = `${winner.season} ${winner.name} win ${data.venueText}, ${data.marginText}`;
   fitFont(ctx, line, "600", BODY_FONT, 28, 18, CARD_WIDTH - 160);
   ctx.fillText(line, CARD_WIDTH / 2, 494);
 
