@@ -1,28 +1,23 @@
-import { Link, Outlet } from "react-router-dom";
-import ThemeToggle from "./ThemeToggle";
-import { useTheme } from "../hooks/useTheme";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { DUEL_API } from "../lib/duelApi";
 import { ASK_COURT } from "../lib/askFlag";
 import { DAILY_THREE } from "../lib/dailyFlag";
 
 export default function Layout() {
-  const [theme, toggleTheme] = useTheme();
-
   return (
     <div className="app-shell">
       <header className="site-header">
         <div className="site-header__inner">
           <Link to="/" className="brand">
-            <span className="brand__mark" aria-hidden="true" />
+            <img className="brand__mark" src="/favicon.svg" alt="" width="30" height="30" />
             <span className="brand__name">Court of All Time</span>
           </Link>
           <nav className="site-nav" aria-label="Primary">
-            {DAILY_THREE && <Link to="/daily">Daily Three</Link>}
-            <Link to="/tournament">Tournament</Link>
-            {DUEL_API && <Link to="/duel">Duel</Link>}
-            {ASK_COURT && <Link to="/ask">Ask</Link>}
-            <Link to="/about">About</Link>
-            <ThemeToggle theme={theme} onToggle={toggleTheme} />
+            {DAILY_THREE && <NavLink to="/daily">Daily Three</NavLink>}
+            <NavLink to="/tournament">Tournament</NavLink>
+            {DUEL_API && <NavLink to="/duel">Duel</NavLink>}
+            {ASK_COURT && <NavLink to="/ask">Ask</NavLink>}
+            <NavLink to="/about">About</NavLink>
           </nav>
         </div>
       </header>

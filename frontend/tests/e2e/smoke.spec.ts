@@ -36,17 +36,28 @@ test("the reverse-order URL redirects to the canonical URL", async ({ page }) =>
   await expect(page.locator(".winner-card__prob")).toContainText("64.4%");
 });
 
-test("theme toggle persists across a reload", async ({ page }) => {
+test("the home board shows a pair, shuffles it, and answers it", async ({ page }) => {
   await page.goto("/");
+  const board = page.locator(".matchup-board__teams");
+  await expect(board).toContainText("1996 Chicago");
+  await expect(board).toContainText("2017 Golden State");
+  const before = await board.innerText();
+  await page.getByRole("button", { name: "Shuffle" }).click();
+  await expect(board).not.toHaveText(before);
 
-  const initialTheme = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  expect(initialTheme).toBe("dark");
+  await page.getByRole("button", { name: "Who wins?" }).click();
+  await expect(page).toHaveURL(/-vs-/);
+  await expect(page.locator(".winner-card__prob")).toContainText("%");
+});
 
-  await page.getByRole("button", { name: /switch to light theme/i }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+test("a first pick waits for an opponent and can be cleared", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".search-box input").fill("98 bulls");
+  await page.getByRole("option", { name: /Chicago Bulls/ }).first().click();
+  await expect(page.locator(".matchup-board__teams")).toContainText("Pick an opponent");
+  await expect(page.getByRole("button", { name: "Who wins?" })).toBeDisabled();
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Who wins?" })).toBeEnabled();
 });
 
 test("a non-playoff team shows the missed-playoffs badge", async ({ page }) => {

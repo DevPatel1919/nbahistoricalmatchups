@@ -17,6 +17,7 @@ import {
   skipGame,
 } from "../../lib/dailyFormat";
 import type { PuzzleGame } from "../../lib/dailyPuzzle";
+import DailyCourt from "./DailyCourt";
 
 const TICK_MS = 100;
 const TICKER_LINES = 4;
@@ -29,7 +30,7 @@ interface Props {
 }
 
 /**
- * Plays the day's games one after another, about 20 seconds each: a
+ * Plays the day's games one after another, about 10 seconds each: a
  * scoreboard, the quarter clock, and the last few scoring plays. The ticking
  * board is hidden from screen readers; a polite live region announces each
  * game's start and final instead.
@@ -82,7 +83,7 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
       <div className="daily-game__header">
         <h2 id="daily-reveal-heading" ref={headingRef} tabIndex={-1}>
           Game {clock.index + 1} of {games.length}
-          {game.featured && <span className="daily-game__badge">⭐ Featured</span>}
+          {game.featured && <span className="daily-game__badge">Featured</span>}
         </h2>
       </div>
       <p className="visually-hidden" aria-live="polite">
@@ -97,13 +98,32 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
           >
             <span className="daily-board__team">
               {shortTeamLabel(teams[side])}
-              {pick === side && <span className="daily-board__picked"> · your pick</span>}
+              {pick === side && <span className="daily-board__picked">Your pick</span>}
             </span>
             <span className="daily-board__points scoreboard">{score[side]}</span>
           </div>
         ))}
         <div className="daily-board__clock scoreboard">{final ? "Final" : clockText(t)}</div>
+        <DailyCourt play={final ? undefined : sim.plays[shown - 1]} />
       </div>
+
+      <div className="picker-actions daily-reveal__actions">
+        <button type="button" className="btn btn--primary btn--big" onClick={() => setClock((c) => skipGame(c, games.length))}>
+          {final ? (isLast ? "See results" : "Next game") : "Skip"}
+        </button>
+        <button type="button" className="btn" onClick={() => onDone()}>
+          Skip all
+        </button>
+      </div>
+
+      {final && (
+        <div className="daily-reveal__final">
+          <p className={`daily-reveal__verdict ${right ? "is-right" : "is-wrong"}`}>
+            {right ? "You called it." : "Not this time."} Your pick was {right ? "right" : "wrong"}.
+          </p>
+          <p className="daily-final__odds">{oddsLine(game.p, sim.winner, seasonTeamName(teams[sim.winner]))}</p>
+        </div>
+      )}
 
       <ol className="daily-ticker" aria-hidden="true">
         {recent.map((play) => (
@@ -114,25 +134,7 @@ export default function DailyReveal({ games, picks, onDone }: Props) {
         ))}
       </ol>
 
-      {final && (
-        <div className="daily-reveal__final">
-          <p className={`daily-reveal__verdict ${right ? "is-right" : "is-wrong"}`}>
-            <span aria-hidden="true">{right ? "✅" : "❌"}</span> Your pick was {right ? "right" : "wrong"}.
-          </p>
-          <p className="daily-final__odds">{oddsLine(game.p, sim.winner, seasonTeamName(teams[sim.winner]))}</p>
-        </div>
-      )}
-
       <p className="daily-final__label">{SIMULATED_GAME_LABEL}</p>
-
-      <div className="picker-actions daily-reveal__actions">
-        <button type="button" className="btn" onClick={() => setClock((c) => skipGame(c, games.length))}>
-          {final ? (isLast ? "See results" : "Next game") : "Skip"}
-        </button>
-        <button type="button" className="btn" onClick={() => onDone()}>
-          Skip all
-        </button>
-      </div>
     </section>
   );
 }

@@ -7,18 +7,18 @@ export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
 const COLORS = {
-  bg: "#0a0a0c",
-  panel: "#16161a",
-  text: "#f3f1ea",
-  dim: "#a8a5a0",
-  faint: "#706d68",
-  line: "#d8a24a",
-  sideA: "#d8a24a",
-  sideB: "#5fa8d3",
+  bg: "#1c1130",
+  panel: "#2c1d49",
+  text: "#fff6e9",
+  dim: "#c7b8da",
+  faint: "#a795c0",
+  line: "#f3ee6b",
+  sideA: "#ff7352",
+  sideB: "#63cdf6",
 };
 
-const SCORE_FONT = '"Oswald", "Inter", system-ui, sans-serif';
-const BODY_FONT = '"Inter", system-ui, sans-serif';
+const SCORE_FONT = '"Big Shoulders Display", "Barlow", system-ui, sans-serif';
+const BODY_FONT = '"Barlow", system-ui, sans-serif';
 
 /** Fonts the cards use; load them before drawing so text measures correctly. */
 export const CARD_FONTS = [`600 64px ${SCORE_FONT}`, `700 64px ${SCORE_FONT}`, `400 24px ${BODY_FONT}`, `600 24px ${BODY_FONT}`];

@@ -25,15 +25,15 @@ describe("track", () => {
       throw new Error("provider down");
     });
     registerAnalyticsSink((e) => received.push(e));
-    expect(() => track({ name: "theme_changed", theme: "dark" })).not.toThrow();
-    expect(received).toEqual([{ name: "theme_changed", theme: "dark" }]);
+    expect(() => track({ name: "random_matchup_rolled", matchup: "1996-bulls-vs-2017-warriors" })).not.toThrow();
+    expect(received).toEqual([{ name: "random_matchup_rolled", matchup: "1996-bulls-vs-2017-warriors" }]);
   });
 
   it("stops delivering after unsubscribe", () => {
     const received: AnalyticsEvent[] = [];
     const off = registerAnalyticsSink((e) => received.push(e));
     off();
-    track({ name: "theme_changed", theme: "light" });
+    track({ name: "random_matchup_rolled", matchup: "1996-bulls-vs-2017-warriors" });
     expect(received).toEqual([]);
   });
 });

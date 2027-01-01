@@ -1408,3 +1408,17 @@ merge.
   January 1." on December 31; puzzle #1 a minute after midnight, played to the
   results with no crowd panel and no crowd request; #365 on 2027-12-31; the
   explorer still works.
+
+## Redesign record (2026-12-31)
+
+The owner chose the "Arena night" direction from three mockups. What changed on `/daily`:
+
+- **One game per screen.** A tap on a team moves on to the next game by itself, then a review lists all three
+  picks before **Lock in picks**. Keyboard users choose with the radios and press Next, so nothing moves under them.
+- **The reveal runs about 10 seconds a game**, not 20 (`REVEAL_GAME_MS`), over a drawn court. The ball goes to the
+  scoring team's basket; the simulator has no shot locations, so its exact spot means nothing.
+- The light theme is gone, so "in both themes" in the sessions above no longer applies.
+
+Unchanged: the puzzle schedule, the simulation, stored picks and streaks, the share text, and the rule that nothing
+the model says shows before lock-in. The 10-second reveal and the single theme were the implementer's
+recommendations, which the owner has not separately confirmed.

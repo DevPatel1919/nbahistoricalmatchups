@@ -55,8 +55,7 @@ export type AnalyticsEvent =
   | { name: "account_signed_in"; mergedGuest: boolean }
   // Feature interactions (F02).
   | { name: "random_matchup_rolled"; matchup: string }
-  | { name: "matchup_team_swapped"; side: "a" | "b"; matchup: string }
-  | { name: "theme_changed"; theme: "dark" | "light" };
+  | { name: "matchup_team_swapped"; side: "a" | "b"; matchup: string };
 
 export type DaysBucket = "0" | "1-7" | "8-30" | "31+";
 

@@ -17,7 +17,7 @@ import { Link } from "react-router-dom";
 import { localDate, puzzleDate, puzzleStatus, type PuzzleStatus } from "../daily/day";
 import { computeStats, dayScore, getDay, recordDay } from "../daily/stats";
 import type { DailyCrowdStats, Side } from "../daily/types";
-import DailyPickCard from "../components/daily/DailyPickCard";
+import DailyPicker from "../components/daily/DailyPicker";
 import DailyResults from "../components/daily/DailyResults";
 import DailyReveal from "../components/daily/DailyReveal";
 import { loadIndex } from "../lib/dataLoader";
@@ -97,7 +97,6 @@ function DailyGame({ puzzle, onNextPuzzle }: { puzzle: Puzzle; onNextPuzzle: () 
 
   const record = getDay(store, puzzle.n);
   const stats = computeStats(store, puzzle.n);
-  const picked = picks.filter((p) => p !== null).length;
   const locked = record !== undefined;
 
   useEffect(() => {
@@ -136,36 +135,23 @@ function DailyGame({ puzzle, onNextPuzzle }: { puzzle: Puzzle; onNextPuzzle: () 
 
   return (
     <div className="daily">
-      <DailyHeader n={puzzle.n} date={puzzle.date} />
+      <DailyHeader n={puzzle.n} date={puzzle.date} lede={stage === "pick"} />
 
       {stage === "pick" && (
         <>
           {stats.played > 0 && (
             <p className="daily__streaks">
-              <span aria-hidden="true">🔥</span> Play streak <strong className="tabular">{stats.playStreak.current}</strong>
+              Play streak <strong className="tabular">{stats.playStreak.current}</strong>
               {" · "}
-              <span aria-hidden="true">🎯</span> Hot streak <strong className="tabular">{stats.hotStreak.current}</strong>
+              Hot streak <strong className="tabular">{stats.hotStreak.current}</strong>
             </p>
           )}
-          <div className="daily__games">
-            {puzzle.games.map((g) => (
-              <DailyPickCard
-                key={g.index}
-                puzzleGame={g}
-                pick={picks[g.index]}
-                onPick={(side) => setPicks((prev) => prev.map((p, i) => (i === g.index ? side : p)))}
-              />
-            ))}
-          </div>
-          <div className="daily-lock">
-            <p className="daily-lock__status" aria-live="polite">
-              {picked} of {puzzle.games.length} picked
-            </p>
-            <button type="button" className="btn btn--primary" disabled={picked < puzzle.games.length} onClick={lockIn}>
-              Lock in picks
-            </button>
-            <p className="daily__fine">Picks are final once you lock in. Then each game plays out, about 20 seconds each.</p>
-          </div>
+          <DailyPicker
+            puzzle={puzzle}
+            picks={picks}
+            onPick={(game, side) => setPicks((prev) => prev.map((p, i) => (i === game ? side : p)))}
+            onLockIn={lockIn}
+          />
         </>
       )}
 
@@ -196,17 +182,19 @@ function DailyGame({ puzzle, onNextPuzzle }: { puzzle: Puzzle; onNextPuzzle: () 
   );
 }
 
-function DailyHeader({ n, date }: { n?: number; date?: string }) {
+function DailyHeader({ n, date, lede = true }: { n?: number; date?: string; lede?: boolean }) {
   return (
     <header className="daily__header">
       <h1>
         Daily Three{n !== undefined && <span className="daily__number"> #{n}</span>}
       </h1>
       {date && <p className="daily__date">{longDate(date)}</p>}
-      <p className="daily__lede">
-        Three cross-era matchups, the same for everyone today. Pick a winner in each and lock in, then watch each one
-        play out as a simulated game. <Link to="/about">How the model works</Link>
-      </p>
+      {lede && (
+        <p className="daily__lede">
+          Pick three winners, then watch the games play out. Same three for everyone today.{" "}
+          <Link to="/about">How it works</Link>
+        </p>
+      )}
     </header>
   );
 }

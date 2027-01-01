@@ -21,10 +21,10 @@ export default function DailyFinal({ puzzleGame, pick }: Props) {
       <div className="daily-game__header">
         <h3 id={headingId}>
           Game {index + 1}
-          {game.featured && <span className="daily-game__badge">⭐ Featured</span>}
+          {game.featured && <span className="daily-game__badge">Featured</span>}
         </h3>
         <span className="daily-final__verdict">
-          <span aria-hidden="true">{right ? "✅" : "❌"}</span> {right ? "Right" : "Wrong"}
+          {right ? "Right" : "Wrong"}
         </span>
       </div>
 
