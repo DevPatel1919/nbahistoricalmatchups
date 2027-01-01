@@ -31,6 +31,7 @@ export const ERRORS = {
   auth_unavailable: [503, "Sign-in is unavailable right now."],
   ask_unavailable: [503, "Ask the Court isn't available right now."],
   ask_disabled: [503, "Ask the Court is taking a break."],
+  ask_daily_limit: [429, "That's all your questions for today."],
   ask_budget: [503, "Ask the Court is resting until tomorrow."],
   internal: [500, "Something went wrong."],
 } as const satisfies Record<string, readonly [number, string]>;

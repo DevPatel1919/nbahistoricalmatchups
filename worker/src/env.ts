@@ -35,6 +35,8 @@ export interface Env {
   ASK_ENABLED?: string;
   /** Estimated neurons a UTC day that free-text questions may spend. The account's free allowance is 10,000. */
   ASK_DAILY_NEURON_BUDGET?: string;
+  /** Model-answered questions one browser may ask a UTC day (src/ask/usage.ts). */
+  ASK_QUESTIONS_PER_DAY?: string;
   /** Which uploaded corpus to read (scripts/upload_rag_index.py). */
   ASK_RELEASE?: string;
   /** "1" keeps asked questions for 30 days, with no IP or client id. */

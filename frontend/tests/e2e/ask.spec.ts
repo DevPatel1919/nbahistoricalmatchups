@@ -67,7 +67,7 @@ test.describe("on a matchup page", () => {
     await panel.getByLabel(/ask your own question/i).fill("How sure is it?");
     await panel.getByRole("button", { name: "Ask", exact: true }).click();
     await expect(panel.getByText("It gives them 53.1%")).toBeVisible();
-    expect(sent).toEqual({ question: "How sure is it?", context: { a: "1996-bulls", b: "2017-warriors" } });
+    expect(sent).toEqual({ question: "How sure is it?", context: { a: "1996-bulls", b: "2017-warriors" }, clientId: expect.any(String) });
 
     await expect(panel.getByText("Neither team gets home court.")).toHaveCount(0);
     await panel.getByRole("button", { name: "Source 2: Neutral court" }).click();
@@ -138,21 +138,135 @@ test.describe("on a matchup page", () => {
 });
 
 test.describe("/ask", () => {
-  test("asks without a matchup, from the nav", async ({ page }) => {
-    let sent: Record<string, unknown> = {};
+  const RESETS = Date.now() + 3_600_000;
+  const chat = (page: Page) => page.getByRole("region", { name: "Ask the Court" });
+  const chats = (page: Page) => page.getByRole("complementary", { name: "Your chats" });
+
+  /** A day with `limit` questions. Each answer echoes its question; what was sent is recorded. */
+  async function chatApi(page: Page, limit = 10) {
+    const sent: Record<string, unknown>[] = [];
+    const usage = () => ({ limit, remaining: Math.max(0, limit - sent.length), resetsAt: RESETS });
+    await page.route(API + "/usage", (route) =>
+      route.fulfill({ status: 200, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(usage()) }),
+    );
     await answerWith(page, async (route, body) => {
-      sent = body;
-      await route.fulfill(sse(stream("The 1992–93 Knicks [C1].")));
+      sent.push(body);
+      await route.fulfill(sse(stream("Answer to " + String(body.question) + " [C1].", { usage: usage() })));
     });
+    return sent;
+  }
+
+  async function say(page: Page, text: string) {
+    await chat(page).getByLabel("Your question").fill(text);
+    await page.keyboard.press("Enter");
+    await expect(chat(page).getByText("Answer to " + text)).toBeVisible();
+  }
+
+  test("a follow-up carries the chat so far, and the count goes down", async ({ page }) => {
+    const sent = await chatApi(page);
     await page.goto("/");
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Ask" }).click();
+    await expect(chat(page).getByText("10 questions left today")).toBeVisible();
+    await say(page, "Best defence of the 1990s?");
+    await say(page, "And the worst?");
+    expect(sent[0]).toMatchObject({ question: "Best defence of the 1990s?", history: [] });
+    expect(sent[1]).toMatchObject({
+      question: "And the worst?",
+      history: [{ question: "Best defence of the 1990s?", answer: "Answer to Best defence of the 1990s?." }],
+      clientId: sent[0].clientId,
+    });
+    await expect(chat(page).getByText("8 questions left today")).toBeVisible();
+    await chat(page).getByRole("button", { name: /^Source 1/ }).first().click();
+    await expect(chat(page).getByText("Neither team gets home court.")).toBeVisible();
+  });
+
+  test("past chats survive a reload, reopen, and can be deleted", async ({ page }) => {
+    const sent = await chatApi(page);
+    await page.goto("/ask");
+    await say(page, "First chat");
+    await page.getByRole("button", { name: "New chat" }).click();
+    await expect(chat(page).getByText("Answer to First chat")).toHaveCount(0);
+    await say(page, "Second chat");
+    expect(sent[1].history).toEqual([]);
+
+    await page.reload();
+    await expect(chat(page).getByText("Answer to Second chat")).toBeVisible();
+    await chats(page).getByRole("button", { name: /^First chat/ }).click();
+    await expect(chat(page).getByText("Answer to First chat")).toBeVisible();
+
+    await chats(page).getByRole("button", { name: "Delete: First chat" }).click();
+    await chats(page).getByRole("button", { name: "Really delete: First chat" }).click();
+    await expect(chats(page).getByRole("button", { name: /First chat/ })).toHaveCount(0);
     await expect(page).toHaveURL(/\/ask$/);
+    await page.reload();
+    await expect(chats(page).getByRole("button", { name: /^Second chat/ })).toBeVisible();
+    await chats(page).getByRole("button", { name: "Delete all chats" }).click();
+    await chats(page).getByRole("button", { name: "Really delete every chat?" }).click();
+    await expect(chats(page).getByText("Your chats will be listed here.")).toBeVisible();
+  });
+
+  test("stops when the day's questions are used, and past chats stay readable", async ({ page }) => {
+    await chatApi(page, 1);
+    await page.goto("/ask");
+    await expect(chat(page).getByText("1 question left today")).toBeVisible();
+    await say(page, "Only one");
+    await expect(chat(page).getByText("You've used today's questions. You get 1 more at")).toBeVisible();
+    await expect(chat(page).getByLabel("Your question")).toBeDisabled();
+    await expect(chat(page).getByText("Answer to Only one")).toBeVisible();
+  });
+
+  test("a failed question is explained and can be sent again", async ({ page }) => {
+    await answerWith(page, async (route) => route.fulfill(fail(503, "ask_budget")));
+    await page.goto("/ask");
+    await chat(page).getByLabel("Your question").fill("Why?");
+    await chat(page).getByRole("button", { name: "Ask", exact: true }).click();
+    await expect(chat(page).getByText("resting until tomorrow")).toBeVisible();
+    await expect(chat(page).getByLabel("Your question")).toHaveValue("Why?");
+    await expect(chats(page).getByText("Your chats will be listed here.")).toBeVisible();
+  });
+
+  test("an answer that arrives after switching chats goes to the chat that asked", async ({ page }) => {
+    await chatApi(page);
+    await page.goto("/ask");
+    await say(page, "First chat");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(API, async (route) => {
+      await held;
+      await route.fallback();
+    });
+    await chat(page).getByLabel("Your question").fill("Slow one");
+    await page.keyboard.press("Enter");
+    await expect(chat(page).getByText("Looking it up")).toBeVisible();
+    await page.getByRole("button", { name: "New chat" }).click();
+    release();
+    await expect(chat(page).getByText("Answer to Slow one")).toHaveCount(0);
+    await chats(page).getByRole("button", { name: /^First chat/ }).click();
+    await expect(chat(page).getByText("Answer to Slow one")).toBeVisible();
+  });
+
+  test("a matchup answer continues as a chat", async ({ page }) => {
+    const sent = await chatApi(page);
+    await page.goto(MATCHUP);
     const panel = page.getByRole("region", { name: "Ask the Court" });
-    await expect(panel.getByRole("button", { name: "Why this pick?" })).toHaveCount(0);
-    await panel.getByLabel(/ask about any team-season/i).fill("Best defence of the 1990s?");
+    await panel.getByLabel(/ask your own question/i).fill("How sure?");
     await panel.getByRole("button", { name: "Ask", exact: true }).click();
-    await expect(panel.getByText("The 1992–93 Knicks")).toBeVisible();
-    expect(sent).toEqual({ question: "Best defence of the 1990s?" });
+    await panel.getByRole("button", { name: "Ask a follow-up" }).click();
+    await expect(page).toHaveURL(/\/ask\?c=/);
+    await say(page, "Why not?");
+    expect((sent[1].history as { question: string }[])[0].question).toMatch(/^How sure\? \(.*Bulls vs .*Warriors\)$/);
+  });
+
+  test("fits a phone, with past chats behind a button", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 700 });
+    await chatApi(page);
+    await page.goto("/ask");
+    await say(page, "First chat");
+    await expect(chats(page).getByRole("button", { name: /^First chat/ })).toBeHidden();
+    await page.getByRole("button", { name: "Past chats (1)" }).click();
+    await expect(chats(page).getByRole("button", { name: /^First chat/ })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 });
 

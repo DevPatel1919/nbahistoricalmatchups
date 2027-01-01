@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, Suspense, lazy } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { teamLabel } from "../lib/bracket";
 import type { HomeCourtEffect, IndexTeam, OpponentResult, ReleaseInfo } from "../types";
 import { loadIndex, loadTeamFile } from "../lib/dataLoader";
 import { applyHomeCourt, bestOfSeven, type HomeSide } from "../lib/homeCourt";
@@ -313,7 +314,7 @@ export default function ResultPage() {
               <StatComparison teamA={teamA} teamB={teamB} />
               {AskPanel && (
                 <Suspense fallback={null}>
-                  <AskPanel key={teamA.key + "|" + teamB.key} pair={{ a: teamA.key, b: teamB.key }} />
+                  <AskPanel key={teamA.key + "|" + teamB.key} pair={{ a: teamA.key, b: teamB.key }} names={`${teamLabel(teamA)} vs ${teamLabel(teamB)}`} />
                 </Suspense>
               )}
 

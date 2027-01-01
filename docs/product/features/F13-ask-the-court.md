@@ -481,12 +481,11 @@ The response is `text/event-stream`:
 
 - Questions about players. The corpus has no player data that is cleared for
   use (F12 rights).
-- Conversation memory beyond one question. Each question stands alone, with
-  the page's matchup as context.
+- ~~Conversation memory beyond one question.~~ Added in Session 8 (owner, 2027-01-01).
 - Fine-tuning any model.
 - Paid model APIs, and serving anything from the owner's PC.
-- Accounts, history of past questions, or sharing answers. Each could be a
-  later brief.
+- Accounts or sharing answers. Each could be a later brief. (History of past
+  chats, in the browser only, was added in Session 8.)
 
 ## Session plan
 
@@ -1362,3 +1361,36 @@ Pages.
 **Each year, after a new release or season:** rebuild the corpus and both fixture
 files, re-run the evaluation, upload under the new release (the KV key carries it),
 and change `ASK_RELEASE`.
+
+### Session 8: a chat with a daily limit and history (2027-01-01)
+
+Owner request: make Ask the Court a chatbot people can use a limited amount each day,
+with a history of chats. Nothing is deployed by merging: production's flag is still off.
+
+**What changed**
+- **Follow-ups** (`worker/src/ask/conversation.ts`). The browser sends the last three
+  turns. One short Gemma call rewrites the follow-up to stand alone, and the unchanged
+  pipeline answers that, so Session 4's evaluation still describes it. Earlier answers are
+  never a source, and numbers the rewrite adds don't pass the grounding check. The
+  page shows "Read as: ..." when the wording changed. A first question makes no extra call.
+- **Daily allowance** (`worker/src/ask/usage.ts`). `ASK_QUESTIONS_PER_DAY` (10) per
+  browser per UTC day, and three times that per network. Counted in D1 (`ask_usage`),
+  because KV reads can be a minute old and the page shows what's left. Not counted:
+  suggested questions, betting refusals, greetings, and questions the service failed on.
+  A browser can clear its id for a new allowance; the network cap and the neuron budget
+  bound that.
+- **History** (`frontend/src/lib/askChats.ts`). Up to 50 chats in `localStorage`, never on
+  the server. It doesn't follow a person between devices; that needs accounts in production.
+- `/ask` is the chat page. A matchup page's answer has "Ask a follow-up", which opens it
+  as a chat.
+
+**Not measured:** how well the rewrite works with the real model. The tests use doubles.
+Try follow-ups on staging first. A follow-up should cost about 5 to 6 neurons more
+(estimated from the prompt's length), so roughly 230 answers a day instead of 270 if most are follow-ups.
+
+**Deploy, in this order** (staging; production adds these to Session 7's steps):
+1. `npx wrangler d1 migrations apply ASK_DB --remote --env staging` (from `worker/`). The new
+   Worker needs `0002_ask_chat.sql`; the old one works with it applied.
+2. `npx wrangler deploy --env staging`.
+3. Push the site to the `staging` branch. The new page also answers single questions
+   against the old Worker, without follow-ups or the count.

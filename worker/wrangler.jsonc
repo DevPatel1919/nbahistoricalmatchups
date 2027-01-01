@@ -44,6 +44,8 @@
     "ASK_ENABLED": "0",
     // Estimated neurons a UTC day: 80% of the free 10,000, which staging shares.
     "ASK_DAILY_NEURON_BUDGET": "8000",
+    // Questions one browser may ask a UTC day; a network gets three times this (src/ask/usage.ts).
+    "ASK_QUESTIONS_PER_DAY": "10",
     "ASK_RELEASE": "hist-v2",
     // "1" keeps asked questions for 30 days, with no IP or client id (F13 Q2).
     "ASK_LOG_QUESTIONS": "1"
@@ -79,6 +81,7 @@
         "DAILY_STATS_CACHE_SECONDS": "60",
         "ASK_ENABLED": "1",
         "ASK_DAILY_NEURON_BUDGET": "8000",
+        "ASK_QUESTIONS_PER_DAY": "10",
         "ASK_RELEASE": "hist-v2",
         "ASK_LOG_QUESTIONS": "1"
       },
