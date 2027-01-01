@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // Acceptance checks from docs/frontend-handoff.md, "Step 3: acceptance checks".
 
 test("search a team, pick a second, and see a probability", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
 
   const searchInput = page.locator(".search-box input");
   await searchInput.fill("98 bulls");
@@ -38,7 +38,7 @@ test("the reverse-order URL redirects to the canonical URL", async ({ page }) =>
 });
 
 test("the home board shows a pair, shuffles it, and answers it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
   const board = page.locator(".matchup-board__teams");
   await expect(board).toContainText("1996 Chicago");
   await expect(board).toContainText("2017 Golden State");
@@ -53,7 +53,7 @@ test("the home board shows a pair, shuffles it, and answers it", async ({ page }
 });
 
 test("a first pick waits for an opponent and can be cleared", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
   await page.locator(".search-box input").fill("98 bulls");
   await page.getByRole("option", { name: /Chicago Bulls/ }).first().click();
   await expect(page.locator(".matchup-board__teams")).toContainText("Pick an opponent");
@@ -91,7 +91,7 @@ test("/about renders without a bare accuracy figure", async ({ page }) => {
 // F11: the 1985-86 to 1996-97 seasons are searchable and get matchup pages,
 // and URLs shared before F11 still load.
 test("an older team-season is searchable and gets a matchup page", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
   const searchInput = page.locator(".search-box input");
   await searchInput.fill("96 bulls");
   await page.getByRole("option", { name: /Chicago Bulls 1996/ }).first().click();
@@ -136,7 +136,7 @@ test("home court moves the odds, stays in the URL, and can go back to neutral", 
 });
 
 test("a team name alone lists every season in a list that scrolls", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
   const input = page.locator(".search-box input");
   await input.fill("warriors");
   const options = page.getByRole("option");

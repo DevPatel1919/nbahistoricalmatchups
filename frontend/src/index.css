@@ -347,6 +347,7 @@ select {
 }
 
 .mode.mode--feature h2 {
+  text-wrap: balance;
   font-size: clamp(3rem, 7vw, 4rem);
 }
 
@@ -3154,4 +3155,382 @@ select {
 
 .ask__disclaimer {
   margin: 12px 0 0;
+}
+
+/* --- Mystery Opponent (F14) ------------------------------------------------*/
+
+.arena .mystery h1 {
+  margin-bottom: 8px;
+}
+
+.mystery__sub {
+  margin: 0 auto 18px;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.mystery__panel {
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--bg-deep);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 45%);
+}
+
+.mystery ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mystery-how {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mystery .mystery-how {
+  margin-bottom: 14px;
+}
+
+.mystery-how li {
+  padding: 11px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.mystery-how strong {
+  display: block;
+  margin-bottom: 3px;
+  font-family: var(--font-score);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.mystery-file {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.mystery-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 13px;
+  background: var(--side-a);
+  color: var(--side-text);
+  text-align: center;
+}
+
+.mystery-who h2 {
+  margin: 0;
+  font-family: var(--font-score);
+  font-size: 2.1rem;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.mystery-who p {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.mystery-jersey {
+  display: block;
+  width: 150px;
+  flex: none;
+}
+
+.mystery-jersey svg {
+  display: block;
+  width: 100%;
+}
+
+.mystery-hints {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.mystery-hints li {
+  min-height: 54px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.mystery-hints li:last-child {
+  grid-column: 1 / -1;
+}
+
+.mystery-hints li.is-open {
+  background: var(--side-b);
+  color: var(--side-text);
+  font-weight: 600;
+}
+
+.mystery-hints strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.mystery-hints .is-new,
+.mystery-finish {
+  animation: mystery-in 0.35s;
+}
+
+@keyframes mystery-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.mystery-swatches {
+  display: inline-flex;
+  gap: 4px;
+  margin-right: 7px;
+  vertical-align: -3px;
+}
+
+.mystery-swatches i {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--bg);
+  border-radius: 5px;
+}
+
+.mystery-ask {
+  display: flex;
+  gap: 8px;
+}
+
+.mystery-ask .search-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.mystery-ask__picked {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 14px;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mystery-ask__picked span:last-child {
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+
+.mystery__left {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 2px 12px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.mystery__left button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.mystery-guesses li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.7fr);
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 3px;
+  border-top: 1px solid var(--border);
+}
+
+.mystery-guesses strong {
+  font-family: var(--font-score);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.mystery-guesses__clues {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.mystery-guesses__clues span {
+  padding: 3px 11px;
+  border-radius: 20px;
+  background: var(--bg-elevated);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.mystery-guesses__clues .is-near {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.mystery-guesses__clues .is-hit {
+  background: var(--win);
+  color: var(--accent-text);
+}
+
+.mystery-finish {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 13px;
+  background: var(--win);
+  color: var(--accent-text);
+}
+
+.mystery-finish--lost {
+  background: var(--side-b);
+}
+
+.mystery-finish .mystery-jersey {
+  width: 100%;
+}
+
+.mystery-finish h2 {
+  margin: 3px 0;
+  font-family: var(--font-score);
+  font-size: 2.4rem;
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.mystery-finish h2:focus {
+  outline: none;
+}
+
+.mystery-finish p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.mystery-finish pre {
+  margin: 12px 0;
+  padding: 10px;
+  border-radius: 9px;
+  background: rgb(0 0 0 / 13%);
+  font: 600 0.95rem/1.35 var(--font-body);
+  white-space: pre-wrap;
+}
+
+.mystery-finish .copy-feedback {
+  color: inherit;
+}
+
+.mystery-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.mystery-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.mystery-stats dt {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.mystery-stats dd {
+  margin: 0;
+  font-family: var(--font-score);
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.mystery .daily-countdown {
+  margin: 0 0 12px;
+}
+
+@media (max-width: 640px) {
+  .mystery__panel {
+    padding: 11px;
+  }
+
+  .mystery-how,
+  .mystery-file,
+  .mystery-finish {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mystery-how {
+    gap: 6px;
+  }
+
+  .mystery-how li {
+    padding: 8px 11px;
+  }
+
+  .mystery-who {
+    flex-direction: row;
+    gap: 14px;
+  }
+
+  .mystery-who .mystery-jersey {
+    width: 84px;
+  }
+
+  .mystery-finish .mystery-jersey {
+    width: 170px;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mystery-hints .is-new,
+  .mystery-finish {
+    animation: none;
+  }
 }

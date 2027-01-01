@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
+import MatchupPage from "./pages/MatchupPage";
 import ResultPage from "./pages/ResultPage";
 import AboutPage from "./pages/AboutPage";
 import TournamentPage from "./pages/TournamentPage";
@@ -29,6 +30,7 @@ export default function App() {
       <Route path="card/t/:code" element={<CardPage kind="tournament" />} />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="matchup" element={<MatchupPage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="plans" element={<Navigate to="/" replace />} />
         <Route path="tournament" element={<TournamentPage />} />

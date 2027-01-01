@@ -26,7 +26,7 @@ test.describe("360px width", () => {
   });
 
   test("the home picker is usable at 360px", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/matchup");
     const input = page.locator(".search-box input").first();
     await expect(input).toBeVisible();
 
@@ -42,7 +42,7 @@ test.describe("360px width", () => {
 });
 
 test("a matchup can be built with the keyboard alone", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
 
   const input = page.locator(".search-box input").first();
   await input.focus();
@@ -104,7 +104,7 @@ test("index.json loads once; a team file only when that team is chosen", async (
     if (url.pathname.includes("/data/")) requested.push(url.pathname);
   });
 
-  await page.goto("/");
+  await page.goto("/matchup");
   await expect(page.locator(".search-box input").first()).toBeVisible();
 
   const indexHits = () => requested.filter((p) => p.endsWith("index.json")).length;

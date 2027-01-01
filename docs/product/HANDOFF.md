@@ -100,8 +100,10 @@ the stale/leaky 71.04% claim or present margin output as precise.
 ### Brand gate
 
 Use the independent Court of All Time identity and original visuals. Do not use
-league/team logos, player photos, footage, jerseys, or language implying an
-official relationship. Plain-text team references and final disclaimers remain
+league/team logos, player photos, footage, or language implying an official
+relationship. Jerseys and team colors appear only in Mystery Opponent (F14), as
+our own simplified drawings with plain lettering and no logos (owner decision,
+2027-01-01); never use jersey photos or artwork taken from another site. Plain-text team references and final disclaimers remain
 subject to the commercial-rights review.
 
 ## Product boundaries
@@ -284,6 +286,7 @@ stable.
 | F11 | [Older seasons (1985–86 to 1996–97)](features/F11-older-seasons.md) | F01, F02 | Deployment phases 3–4 (it never touches duel mode). Coordinate with F10, which edits the same pages |
 | F12 | [Daily Three (daily pick'em)](features/F12-daily-three.md) | F02, F11 (reads the exported team files); deployment phase 2 for staging; phase 3 only for production crowd stats | Deployment phases 3–5. Coordinate with F10 on the home page and nav |
 | F13 | [Ask the Court (grounded question answering)](features/F13-ask-the-court.md) | F01, F11 (reads the active release and exported team files); deployment phase 2 for staging; phase 3 for production | F12. Sessions 1–4 are offline Python and touch nothing live. Coordinate with F10 on the result page |
+| F14 | [Mystery Opponent (daily guessing game)](features/F14-mystery-opponent.md) | F02, F11, F12 (its team pool) | Anything that doesn't touch the home page |
 
 Recommended sequence:
 
@@ -370,6 +373,8 @@ supporting issue, experiment, or document.
 | 2026-10-26 | Ask the Court (F13) is built and evaluated on Cloudflare Workers AI only, free, with no paid model API and nothing served from a home PC | Owner decisions on 2026-10-26: a portfolio RAG system that costs nothing to build or run. The evaluation report is the centrepiece (`reports/rag_evaluation.md`) | The free allowance can't cover real traffic, or a paid model clearly beats the free ones |
 | 2026-10-31 | Ask the Court's generator is Gemma 4 26B, thinking off | Owner confirmed (F13 Q4): best on every quality metric on dev; test numbers-right 0.771 against 0.686 (Qwen3) and 0.600 (Llama 3.1 8B); about 29 neurons an answer | A cheaper model comes within 2 points of it |
 | 2026-11-03 | Ask the Court's chunks, budget and question log live in their own D1 database | D1 can't export a database with FTS5 tables, and every duel-database migration starts with an export (DEPLOYMENT.md) | D1 supports exporting virtual tables |
+| 2027-01-01 | Mystery Opponent (F14) is the home page; the matchup explorer moves to `/matchup` and every matchup URL keeps working | Owner decision: a daily game built from the project's own data, to bring players back every day | Matchup starts or return visits drop |
+| 2027-01-01 | Jerseys and team colors are allowed in Mystery Opponent only, as our own logo-free drawings. Everything else keeps the side-A / side-B palette | Owner decision, told that drawings lower but don't remove the risk of looking tied to the NBA | A rights complaint, or the site starts charging or running ads |
 
 ## Success and review gates
 
