@@ -34,7 +34,7 @@ async function named(page: Page, ...names: string[]): Promise<LoggedEvent[]> {
 
 test("a matchup from the home search fires started, completed, and shared once each", async ({ page }) => {
   await stubClipboard(page);
-  await page.goto("/");
+  await page.goto("/matchup");
   const input = page.locator(".search-box input").first();
   await input.fill("98 bulls");
   await input.press("Enter");

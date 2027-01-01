@@ -61,6 +61,7 @@ python scripts/promote_release.py --build hist-vN --from models/experiments/hist
 python scripts/promote_release.py --activate hist-vN      # --activate <previous> rolls back
 python scripts/export_static_site_data.py
 python scripts/verify_static_export.py                     # must pass before deploy
+python scripts/build_mystery_schedule.py                   # F14: Mystery Opponent's clues follow the export; answers don't change
 python -m pytest tests/test_release_integrity.py           # release checks + matchup smoke suite
 ```
 

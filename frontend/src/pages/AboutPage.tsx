@@ -50,8 +50,13 @@ export default function AboutPage() {
         give either team home court instead.
         {homeCourt &&
           ` The model learned what that is worth from real games: about ${Math.round(homeCourt.margin)} points, which makes an even matchup ${Math.round((100 * homeCourt.oddsMultiplier) / (1 + homeCourt.oddsMultiplier))}–${Math.round(100 / (1 + homeCourt.oddsMultiplier))} for the home team.`}{" "}
-        It is the same for every team, so it doesn&rsquo;t know that some arenas are tougher than others. Tournaments
-        and Daily Three stay on a neutral court.
+        It is the same for every team, so it doesn&rsquo;t know that some arenas are tougher than others. Tournaments,
+        Daily Three and Mystery Opponent stay on a neutral court.
+      </p>
+      <p>
+        Mystery Opponent compares your guess with the hidden team the same way. Within five points of 50&ndash;50 reads
+        as even, and past 65&ndash;35 as much stronger or much weaker. Your guesses and streak are kept in this browser
+        only. The jerseys are our own simplified drawings, not official team artwork.
       </p>
       <p>
         Best-of-7 series odds are derived directly from the single-game probability, treating each game as an

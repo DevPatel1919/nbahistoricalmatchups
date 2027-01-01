@@ -4,7 +4,7 @@ const MATCHUP = "/1998-bulls-vs-2017-warriors";
 const skip = (page: Page) => page.getByRole("button", { name: "Skip to the result" });
 
 test("picking a matchup plays its game before the model's numbers", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
   await page.getByRole("button", { name: "Who wins?" }).click();
   await expect(page.locator(".live-board__clock")).toContainText("Q1");
   await expect(page.locator(".winner-card")).toHaveCount(0);
@@ -63,7 +63,7 @@ test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
   test("the game goes straight to its final", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/matchup");
     await page.getByRole("button", { name: "Who wins?" }).click();
     await expect(page.locator(".winner-card__prob")).toContainText("%");
     await page.getByRole("button", { name: "Simulate this game" }).click();
@@ -72,7 +72,7 @@ test.describe("reduced motion", () => {
 });
 
 test("giving a team home court after the final keeps the numbers up and readies a new game at those odds", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/matchup");
   const search = page.locator(".search-box input");
   await search.fill("98 bulls");
   await page.getByRole("option", { name: /Chicago Bulls/ }).first().click();
