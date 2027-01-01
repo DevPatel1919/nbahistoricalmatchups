@@ -1,10 +1,8 @@
 # F12: Daily Three (a daily pick'em with simulated games)
 
 Status: **Sessions 1–4 merged (PRs #18, #19, #22 and #24, October 2026).
-Session 5 (launch) is prepared: puzzle #1 is 2027-01-01 and the schedule is
-rebuilt from it. `/daily` stays off in production until the owner accepts the
-Basketball-Reference data rights and sets `VITE_DAILY_THREE`. See Session 5's
-record for the steps.** Decided with the owner on
+Session 5 (launch) is done: Daily Three is live on `courtofalltime.win`, and
+puzzle #1 opened on 2027-01-01. Crowd stats wait for the production Worker.** Decided with the owner on
 2026-10-05.
 
 Read first, in order: `CONTRIBUTING.md`, `docs/product/HANDOFF.md`,
@@ -1331,7 +1329,7 @@ The two play-test rows stay in staging D1.
 5. **Games 1–2 closeness** (Session 2, item 2) can now be judged on
    staging.
 
-### Session 5: launch (prepared 2026-12-31, not live yet)
+### Session 5: launch (live 2026-12-30, puzzle #1 on 2027-01-01)
 
 **Decisions (owner, 2026-12-30).** Puzzle #1 is **2027-01-01** (Q4), and Daily
 Three goes to production for the public.
@@ -1357,17 +1355,21 @@ the Worker from a `main` that has this schedule. The staging Worker also needs
 a redeploy (`npx wrangler deploy --env staging`), or staging refuses results as
 `puzzle_closed`.
 
-**Steps to go live, in order (each needs the owner's OK)**
+**Steps to go live (all done)**
 
 1. The owner accepts the Basketball-Reference data rights (Session 1,
-   decision 1). **Still open.**
-2. Merge the launch PR. Production redeploys with `/daily` still off.
+   decision 1). **Accepted 2026-12-30** for the free launch. Revisit it
+   before charging money or running ads.
+2. Merge the launch PR (#35, merged 2026-12-30). Production redeploys with `/daily` still off.
 3. In the Pages project's settings, add `VITE_DAILY_THREE` = `1` (Text) to
    **Production**, then retry the latest production deployment. Do this after
    step 2: a build with the flag and the old schedule would open on puzzle #93
    on launch day.
-4. Check the live site: today's puzzle, the share text, the stats and the
-   explorer.
+   The owner did this on 2026-12-30.
+4. Check the live site. Done at 12:05 AM Eastern on 2027-01-01, after the
+   redesign below: puzzle #1 opened, and the picks, results, share text,
+   results after a reload and the explorer all worked, with no crowd panel
+   and no page error.
 
 **Rollback:** remove `VITE_DAILY_THREE` from Production and retry the
 deployment.
