@@ -66,6 +66,7 @@ test("a matchup can be built with the keyboard alone", async ({ page }) => {
   await input.press("Enter");
 
   await expect(page).toHaveURL(/-vs-/);
+  await page.getByRole("button", { name: "Skip to the result" }).click();
   await expect(page.locator(".winner-card__prob")).toContainText("%");
 });
 

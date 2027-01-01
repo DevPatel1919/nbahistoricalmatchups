@@ -13,6 +13,7 @@ test("search a team, pick a second, and see a probability", async ({ page }) => 
   await page.getByRole("option", { name: /Golden State Warriors/ }).first().click();
 
   await expect(page).toHaveURL(/\/1998-bulls-vs-2017-warriors$/);
+  await page.getByRole("button", { name: "Skip to the result" }).click();
   await expect(page.locator(".winner-card__prob")).toContainText("%");
 });
 
@@ -47,6 +48,7 @@ test("the home board shows a pair, shuffles it, and answers it", async ({ page }
 
   await page.getByRole("button", { name: "Who wins?" }).click();
   await expect(page).toHaveURL(/-vs-/);
+  await page.getByRole("button", { name: "Skip to the result" }).click();
   await expect(page.locator(".winner-card__prob")).toContainText("%");
 });
 
@@ -97,6 +99,7 @@ test("an older team-season is searchable and gets a matchup page", async ({ page
   await page.getByRole("option", { name: /Golden State Warriors/ }).first().click();
 
   await expect(page).toHaveURL(/\/1996-bulls-vs-2017-warriors$/);
+  await page.getByRole("button", { name: "Skip to the result" }).click();
   await expect(page.locator(".winner-card__prob")).toContainText("%");
   await expect(page.locator(".stat-comparison")).toContainText("72-10");
 });

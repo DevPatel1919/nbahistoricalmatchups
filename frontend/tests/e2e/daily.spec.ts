@@ -150,13 +150,23 @@ test("a full play-through: cards, picks, lock-in, the reveal, and results", asyn
   await expect(page.locator(".daily-reveal .daily-final__odds")).toContainText("The model");
   await page.getByRole("button", { name: "Next game" }).click();
 
-  // Game 2 runs its ~10 seconds and moves on to game 3 on its own.
+  // Game 2: three quarters skipped, the fourth runs its 25 seconds, and game 3 starts on its own.
   await expect(page.getByRole("heading", { name: /Game 2 of 3/ })).toBeVisible();
-  await page.clock.runFor(10_500);
+  const nextQuarter = page.getByRole("button", { name: "Next quarter" });
+  for (const quarter of ["Q2", "Q3", "Q4"]) {
+    await nextQuarter.click();
+    await expect(page.locator(".daily-board__clock")).toContainText(quarter);
+  }
+  await expect(nextQuarter).toHaveCount(0);
+  await page.clock.runFor(20_000);
+  await expect(page.locator(".daily-board__clock")).toContainText("Q4");
+  await page.clock.runFor(5_500);
   await expect(page.locator(".daily-board__clock")).toHaveText("Final");
+  await expect(page.locator(".live-mark--missed").first()).toBeAttached();
   await page.clock.runFor(3_000);
   await expect(page.getByRole("heading", { name: /Game 3 of 3/ })).toBeVisible();
-  await page.clock.runFor(13_500);
+  for (let i = 0; i < 3; i++) await nextQuarter.click();
+  await page.clock.runFor(28_500);
 
   // Results.
   await expect(page.getByRole("heading", { name: "You went 2/3" })).toBeVisible();

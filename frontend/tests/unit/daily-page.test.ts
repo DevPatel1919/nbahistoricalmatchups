@@ -110,7 +110,8 @@ describe("the reveal clock", () => {
     expect(gameSecondsAt(REVEAL_GAME_MS / 2)).toBe(GAME_SECONDS / 2);
     expect(gameSecondsAt(REVEAL_GAME_MS)).toBe(GAME_SECONDS);
     expect(gameSecondsAt(REVEAL_GAME_MS * 3)).toBe(GAME_SECONDS);
-    expect(REVEAL_GAME_MS).toBe(10_000);
+    // 25 seconds a quarter and three 2-second breaks.
+    expect(REVEAL_GAME_MS).toBe(106_000);
   });
 
   it("shows the plays made so far and their running score", () => {

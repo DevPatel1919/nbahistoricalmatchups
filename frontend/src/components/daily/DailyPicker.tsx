@@ -89,7 +89,7 @@ export default function DailyPicker({ puzzle, picks, onPick, onLockIn }: Props) 
             <button type="button" className="btn btn--primary btn--big" disabled={picked < total} onClick={onLockIn}>
               Lock in picks
             </button>
-            <p className="daily__fine">Then each game plays out, about 10 seconds each.</p>
+            <p className="daily__fine">Then each game plays out, about 25 seconds a quarter. Skip ahead any time.</p>
           </div>
         </section>
       ) : (
