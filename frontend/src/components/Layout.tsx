@@ -13,6 +13,7 @@ export default function Layout() {
             <span className="brand__name">Court of All Time</span>
           </Link>
           <nav className="site-nav" aria-label="Primary">
+            <NavLink to="/matchup">Any two teams</NavLink>
             {DAILY_THREE && <NavLink to="/daily">Daily Three</NavLink>}
             <NavLink to="/tournament">Tournament</NavLink>
             {DUEL_API && <NavLink to="/duel">Duel</NavLink>}

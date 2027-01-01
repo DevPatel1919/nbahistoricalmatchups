@@ -53,6 +53,9 @@ export type AnalyticsEvent =
   | { name: "duel_invite_shared"; shareMethod: Exclude<ShareMethod, "image"> }
   // F09 accounts (new action). No address, name, or account id.
   | { name: "account_signed_in"; mergedGuest: boolean }
+  // F14 Mystery Opponent (new actions): the first guess and the end. No team, guess or streak.
+  | { name: "mystery_started" }
+  | { name: "mystery_completed"; outcome: "won" | "lost"; guesses: number }
   // Feature interactions (F02).
   | { name: "random_matchup_rolled"; matchup: string }
   | { name: "matchup_team_swapped"; side: "a" | "b"; matchup: string };

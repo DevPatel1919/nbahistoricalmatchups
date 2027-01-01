@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { msUntilNextPuzzle } from "../../daily/day";
+import { useEffect, useRef } from "react";
 import { buildShareText } from "../../daily/share";
 import { dayScore, type DailyStats, type DayRecord } from "../../daily/stats";
 import type { DailyCrowdStats } from "../../daily/types";
 import { crowdPerfectLine, crowdPickLine, crowdPlayers } from "../../lib/dailyCrowd";
-import { countdownWords, formatAccuracy, formatCountdown, seasonTeamName } from "../../lib/dailyFormat";
+import { formatAccuracy, seasonTeamName } from "../../lib/dailyFormat";
 import { shareTeams, type Puzzle } from "../../lib/dailyPuzzle";
+import Countdown from "./Countdown";
 import DailyFinal from "./DailyFinal";
+import ShareButton from "./ShareButton";
 
 interface Props {
   puzzle: Puzzle;
@@ -83,36 +84,6 @@ export default function DailyResults({ puzzle, record, stats, saved, crowd, focu
   );
 }
 
-function ShareButton({ text }: { text: string }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-
-  const handleShare = async () => {
-    try {
-      if (typeof navigator.share === "function") {
-        await navigator.share({ text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      setStatus("copied");
-    } catch (e) {
-      // A dismissed share sheet is not a failure.
-      if (e instanceof DOMException && e.name === "AbortError") return;
-      setStatus("failed");
-    }
-  };
-
-  return (
-    <>
-      <button type="button" className="btn btn--primary" onClick={handleShare}>
-        Share
-      </button>
-      <span className="copy-feedback" role="status">
-        {status === "copied" ? "Copied to the clipboard" : status === "failed" ? "Couldn't share or copy" : ""}
-      </span>
-    </>
-  );
-}
-
 /** How everyone picked today. Only ever rendered after lock-in, so it is never a hint. */
 function CrowdPanel({ puzzle, crowd }: { puzzle: Puzzle; crowd: DailyCrowdStats }) {
   return (
@@ -183,34 +154,5 @@ function StatsPanel({ stats, today }: { stats: DailyStats; today: number }) {
         ))}
       </ol>
     </section>
-  );
-}
-
-function Countdown({ onNextPuzzle }: { onNextPuzzle: () => void }) {
-  const [ms, setMs] = useState(() => msUntilNextPuzzle(new Date()));
-  const nextRef = useRef(onNextPuzzle);
-  useEffect(() => {
-    nextRef.current = onNextPuzzle;
-  });
-
-  useEffect(() => {
-    let prev = msUntilNextPuzzle(new Date());
-    const timer = window.setInterval(() => {
-      const left = msUntilNextPuzzle(new Date());
-      setMs(left);
-      // msUntilNextPuzzle never reaches 0: just after midnight it counts a whole new day.
-      if (left > prev) nextRef.current();
-      prev = left;
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  return (
-    <p className="daily-countdown">
-      Next puzzle in{" "}
-      <span className="scoreboard daily-countdown__time" role="timer" aria-label={countdownWords(ms)}>
-        {formatCountdown(ms)}
-      </span>
-    </p>
   );
 }

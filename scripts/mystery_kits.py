@@ -1,0 +1,116 @@
+"""
+mystery_kits.py
+
+Mystery Opponent's jersey drawings, one per team era (docs/product/features/
+F14-mystery-opponent.md). Our own simplified artwork: no logos, plain lettering.
+frontend/src/mystery/jersey.ts turns an entry into an SVG.
+
+k(name, first season, last season, hint colours, body, neck, trim, word, number,
+  side panels, artwork, ref)
+  neck     u or v
+  trim     bands around the neck and armholes, outer to inner
+  word     [text, shape, ink, outline, second line?]
+  number   [ink, outline, placement?]
+  ref      False where the design was drawn from memory and still needs a check
+"""
+
+W,Bk,G='#ffffff','#141418','#c4ced4'
+K={}
+def k(n,a,z,cols,b,neck,trim,word,num,side=None,art=None,ref=True):
+  K.setdefault(n,[]).append((a,z,dict(b=b,n=neck,t=trim,w=word,d=num,s=side or [],a=art or [],c=[x.rsplit(' ',1) if ' #' in x else [x,dict(white=W,black=Bk,silver=G)[x]] for x in cols.split(',')]),ref))
+R='#d50032'
+k('76ers',1986,1991,'red #d50032,white,blue #003da5',R,'v',[W,'#003da5',W],['SIXERS','arch',W,'#003da5'],[W,'#003da5'])
+k('76ers',1998,2007,'black,red #c8102e,gold #b59a57',Bk,'v',['#c8102e','#b59a57','#c8102e'],['SIXERS','tilt',W,'#c8102e'],[W,'#c8102e','r'],None,[['swoosh','#5b8fd6','#b59a57']])
+k('76ers',2018,2026,'blue #006bb6,red #ed174c,white','#006bb6','v',[W,'#ed174c',W],['PHILA','arch',W,'#ed174c'],[W,'#ed174c'],None,None,False)
+k('Bucks',1986,1986,'green #2c5234,light green #8fd16a,white','#2c5234','v',['#8fd16a',W,'#8fd16a'],['BUCKS','tilt',W,'#3fa34d'],[W,'#3fa34d'],['blocks','#8fd16a','#3fa34d',W,'#1d6b35','#3fa34d','#8fd16a'])
+k('Bucks',2018,2026,'green #2c5234,cream #e5d5ad,blue #0057b8','#2c5234','v',['#e5d5ad'],['MILWAUKEE','arch',W,None],[W,None],['blocks','#0057b8',Bk,W,'#2c5234','#e5d5ad','#2c5234','#e5d5ad'])
+k('Bulls',1986,2026,'red #ba0c2f,black,white','#c41230','u',[W,Bk,W],['BULLS','arch',Bk,W],[Bk,W])
+k('Cavaliers',1988,1989,'blue #0038a8,orange #e5532d,white','#0038a8','u',['#e5532d',W,'#e5532d'],['CAVS','arch','#e5532d',W],['#e5532d',W])
+k('Cavaliers',1990,1994,'blue #0038a8,orange #e5532d,white','#0038a8','u',['#e5532d',W,'#e5532d'],['CLEVELAND','arch','#e5532d',W],['#e5532d',W])
+k('Cavaliers',2004,2010,'wine #98243a,gold #c9a063,navy #0c2340','#98243a','v',['#0c2340','#c9a063'],['CLEVELAND','tilt',W,'#0c2340'],[W,None,'r'],['panel','#c9a063',9,W,2,'#98243a',5,W,2])
+k('Cavaliers',2015,2017,'wine #6f263d,gold #ffb81c','#6f263d','u',['#ffb81c','#6f263d','#ffb81c'],['CLEVELAND','arch','#ffb81c',None],['#ffb81c',None])
+k('Cavaliers',2018,2022,'wine #6f263d,navy #0c2340,gold #ffb81c','#6f263d','v',['#0c2340'],['CLEVELAND','arch','#ffb81c','#0c2340'],['#0c2340','#ffb81c'],['taper','#ffb81c'])
+k('Cavaliers',2023,2026,'wine #6f263d,gold #c5a06f','#6f263d','u',['#5a1c30'],['CLEVELAND','flat','#c5a06f',None],['#c5a06f',None])
+k('Celtics',1986,2014,'green #007a33,white','#007a33','u',[W,'#007a33',W],['CELTICS','arch',W,None],[W,None])
+k('Celtics',2015,2026,'green #007a33,white','#007a33','u',[W,'#007a33',W],['BOSTON','arch',W,None],[W,None])
+k('Clippers',2011,2015,'red #d50032,white,blue #1d428a','#d50032','v',['#1d428a',W],['LOS ANGELES','tilt',W,'#1d428a'],['#1d428a',W,'r'],['taper',W,'#1d428a'])
+k('Clippers',2016,2017,'red #d50032,white,blue #1d428a','#d50032','v',['#1d428a',W],['LA','left',W,'#1d428a'],[W,None,'rr'],['taper',W,'#1d428a'])
+k('Clippers',2018,2024,'blue #0a3fa6,red #d50032,white','#0a3fa6','v',['#d50032',W,'#d50032'],['CLIPPERS','flat',W,None],[W,None])
+k('Grizzlies',2010,2018,'navy #0c2340,light blue #9ec3e6,gold #ffc72c','#0c2340','v',['#071628'],['MEMPHIS','arch','#c9dcf0','#4d6f9c'],['#c9dcf0',None],['panel','#9ec3e6',10,W,2,'#ffc72c',3])
+k('Grizzlies',2019,2026,'navy #15273f,light blue #7d9fc9,gold #ffc72c','#15273f','v',['#7d9fc9'],['GRIZZLIES','flat','#9ec3e6',None],['#9ec3e6',None],['panel','#7d9fc9',7,'#15273f',3,'#ffc72c',2])
+k('Hawks',1983,1992,'red #c8102e,yellow #ffc72c,white','#c8102e','u',['#ffc72c','#c8102e','#ffc72c'],['HAWKS','band','#c8102e',None],['#ffc72c',W,'t'],None,[['band',W,'#ffc72c']])
+k('Hawks',1993,1995,'red #c8102e,yellow #ffc72c,white','#c8102e','u',[W,'#ffc72c'],['HAWKS','tilt',W,'#8a6a00'],[W,Bk,'r'],['right','#ffc72c',W,Bk,W])
+k('Hawks',1996,1999,'black,red #c8102e,yellow #ffc72c',Bk,'u',['#c8102e','#ffc72c','#c8102e'],['HAWKS','lowflat',W,'#c8102e'],[W,'#c8102e','tr'],None,[['fade','#c8102e'],['wings','#c8102e',Bk,'#ffc72c']])
+k('Hawks',2008,2015,'navy #0c2340,red #c8102e,silver','#0c2340','v',['#c8102e',G],['ATLANTA','arch',W,'#c8102e'],[W,'#c8102e'],['taper','#c8102e',G],None,False)
+k('Hawks',2021,2026,'red #c8102e,yellow #ffc72c,white','#c8102e','u',['#ffc72c',W],['ATLANTA','arch',W,'#ffc72c'],[W,'#ffc72c'],['panel','#ffc72c',6,W,2],None,False)
+k('Heat',1995,1999,'black,red #c8102e,white',Bk,'u',[W,'#c8102e',W],['HEAT','tilt','#c8102e',W],[W,'#c8102e'],['panel',W,3,'#c8102e',5,W,2])
+k('Heat',2005,2012,'black,red #98002e,yellow #f9a01b',Bk,'v',['#98002e'],['HEAT','tilt',W,'#98002e'],[W,'#98002e','r'],['panel','#98002e',11,'#f9a01b',2,W,1])
+k('Heat',2013,2017,'black,red #98002e,yellow #f9a01b',Bk,'v',['#98002e'],['MIAMI','tilt',W,'#98002e'],[W,'#98002e','r'],['panel','#98002e',11,'#f9a01b',2,W,1])
+k('Hornets',1990,1997,'teal #00788c,purple #4b2a86,white','#00788c','v',['#4b2a86',W,'#4b2a86'],['CHARLOTTE','arch',W,'#4b2a86'],[W,'#4b2a86'],None,[['lines','#7fc4d1','#4b2a86','#4b2a86','#1f9e6e','#1f9e6e','#4b2a86','#4b2a86']])
+k('Hornets',2003,2008,'teal #00778b,purple #3b1f78,gold #e0a84e','#00778b','v',['#3b1f78','#e0a84e','#3b1f78'],['NEW ORLEANS','arch',W,'#3b1f78'],[W,'#3b1f78'],['panel','#e0a84e',3,'#3b1f78',4,W,2])
+k('Hornets',2009,2013,'light blue #0085ca,yellow #ffc72c,white','#0085ca','v',['#0c2340',W],['NEW ORLEANS','arch','#ffc72c','#0c2340'],['#ffc72c','#0c2340'],['panel','#0c2340',4,W,3],[['lines',W,W,W,W,W,W,W]])
+k('Jazz',1985,1996,'purple #582c83,yellow #ffc72c,green #0a8f4f','#582c83','v',['#0a8f4f','#ffe34d',W],['JAZZ','tilt','#ffc72c',None],['#ffc72c',None])
+k('Jazz',1997,2004,'purple #6b3fb0,light blue #41b6e6,copper #b87a4b','#6b3fb0','v',['#1f2a5c','#41b6e6','#b87a4b'],['JAZZ','tilt',Bk,'#7fd3ee'],[W,'#1f6f86','r'],None,[['peaks',W,'#41b6e6','#6b3fb0']])
+k('Jazz',2005,2010,'navy #0c2d52,light blue #5cb0e6,white','#0c2d52','v',['#5cb0e6','#0c2d52','#5cb0e6'],['UTAH','flat','#5cb0e6',W],['#5cb0e6',W],['panel','#0c2d52',5,'#5cb0e6',4])
+k('Jazz',2017,2022,'navy #0c2d4a,yellow #f9a01b,green #00693c','#0c2d4a','v',['#f9a01b'],['JAZZ','tilt',W,None],['#f9a01b',None],['taper','#f9a01b','#00693c'])
+k('Kings',1995,2002,'black,purple #6b3fb0,white',Bk,'u',['#6b3fb0',W,'#6b3fb0'],['KINGS','arch',W,'#6b3fb0'],[W,'#6b3fb0'])
+k('Kings',2003,2016,'purple #5a2d81,silver,white','#5a2d81','v',[G,Bk],['SACRAMENTO','arch',W,Bk],[W,Bk],['panel',Bk,5,G,4],None,False)
+k('Kings',2017,2026,'purple #5a2d81,silver,white','#5a2d81','v',[G,'#5a2d81',G],['SACRAMENTO','flat',W,None],[W,None],['panel','#5a2d81',4,G,4],None,False)
+k('Knicks',1992,1997,'blue #0a3fa6,orange #f26722,white','#0a3fa6','u',['#f26722',W],['NEW YORK','arch','#f26722',W],['#f26722',W])
+k('Knicks',2013,2014,'blue #0a3fa6,orange #f26722,white','#0a3fa6','u',['#f26722',W],['NEW YORK','arch','#f26722',W],['#f26722',W])
+k('Knicks',2018,2026,'blue #1d4f9f,orange #f58426,white','#1d4f9f','u',['#f58426',W],['NEW YORK','arch','#f58426',W],['#f58426',W])
+k('Lakers',1986,1999,'purple #702f8a,gold #fdb927,white','#702f8a','u',['#fdb927',W,'#fdb927'],['LAKERS','tilt','#fdb927',W],[W,'#fdb927'])
+k('Lakers',2000,2017,'purple #702f8a,gold #fdb927,white','#702f8a','v',['#fdb927'],['LAKERS','tilt','#fdb927',W],[W,'#fdb927'],['panel','#fdb927',6,W,4])
+k('Lakers',2019,2026,'gold #fdb927,purple #552583,white','#fdb927','u',['#552583',W],['LAKERS','tilt','#552583',W],['#552583',W],['panel',W,4])
+k('Magic',1990,1994,'black,blue #1f5fc4,white',Bk,'u',[W,'#1f5fc4',W],['ORLANDO','tilt',W,'#1f5fc4'],['#1f5fc4',W],None,[['pin',W]])
+k('Magic',1995,1998,'blue #2a5bbf,black,white','#2a5bbf','u',[Bk,W,Bk],['ORLANDO','tilt',W,Bk],[W,Bk],None,[['pin',W]])
+k('Magic',2004,2008,'blue #0057b8,black,white','#0057b8','v',[Bk,W],['ORLANDO','arch',W,Bk],[W,Bk],['panel',Bk,5,W,3])
+k('Magic',2009,2017,'blue #0062cc,black,white','#0062cc','v',[W,Bk],['ORLANDO','arch',W,Bk],[W,Bk],['taper',Bk,W],[['fan',W]])
+k('Mavericks',2002,2010,'navy #0c2340,blue #0057b8,silver','#0c2340','v',['#0057b8'],['DALLAS','flat',W,'#0057b8'],[G,'#0057b8','r'],['curve','#0057b8',W])
+k('Mavericks',2011,2017,'blue #0057b8,navy #0c2340,silver','#0057b8','v',[G,'#0057b8'],['DALLAS','flat','#0c2340',G],[G,'#0c2340','r'],['curve','#0c2340',G])
+k('Mavericks',2018,2026,'blue #0062cc,navy #0c2340,silver','#0062cc','v',['#0c2340'],['DALLAS','flat','#0c2340',G],[G,'#0c2340','r'],['curve','#0c2340','#0062cc'])
+k('Nets',1998,2009,'navy #0c2340,red #c8102e,silver','#0c2340','v',['#c8102e',G],['NEW JERSEY','arch',G,'#c8102e'],[G,'#c8102e'],['panel','#0c2340',5,G,2,'#c8102e',3])
+k('Nuggets',1983,1993,'blue #0033a0,yellow #ffe100,red #e4002b,green #00965e','#0033a0','u',['#ffe100'],['NUGGETS','low',W,'#7a8c00'],[W,'#7a8c00','tr'],None,[['skyline','#e4002b','#ff8a00','#ffe100','#00965e','#6a2c91']])
+k('Nuggets',2004,2017,'light blue #418fde,gold #fdb927,white','#418fde','v',['#fdb927',W],['DENVER','flat',W,'#b38a1a'],[W,'#b38a1a'],['panel',W,10,'#fdb927',2])
+k('Nuggets',2018,2018,'navy #0c2340,gold #fdb927,light blue #418fde','#0c2340','v',['#fdb927'],['DENVER','flat','#fdb927',W],[W,'#fdb927'],['panel','#418fde',7,W,2])
+k('Nuggets',2019,2026,'navy #0e2240,gold #fec524,red #8b2131','#0e2240','v',['#fec524','#8b2131'],['DENVER','arch',W,'#8b2131'],['#fec524',None],['panel','#8b2131',5,'#fec524',3],None,False)
+k('Pacers',1998,2005,'navy #0b1f41,gold #ffc72c,white','#0b1f41','v',['#ffc72c','#0b1f41','#ffc72c'],['INDIANA','arch','#0b1f41','#ffc72c'],['#ffc72c',None],['panel','#ffc72c',6,W,4],[['pin','#ffc72c']])
+k('Pacers',2007,2017,'navy #0c2340,gold #fdbb30,white','#0c2340','v',['#fdbb30'],['INDIANA','arch',W,'#fdbb30'],[W,'#fdbb30'],['curve','#fdbb30',W])
+k('Pacers',2018,2026,'navy #0c2340,gold #fdbb30','#0c2340','v',['#fdbb30'],['INDIANA','ring','#fdbb30',None],['#fdbb30',None,'m'],['dashes','#fdbb30'])
+k('Pelicans',2018,2026,'navy #0c2340,gold #b9975b,red #c8102e','#0c2340','v',['#b9975b'],['NEW ORLEANS','arch',W,'#b9975b'],[W,'#b9975b'],['spear','#c8102e','#b9975b'])
+k('Pistons',1984,2001,'blue #003da5,red #d50032,white','#003da5','u',['#d50032',W,'#d50032'],['PISTONS','arch','#d50032',W],['#d50032',W],['panel','#d50032',11,W,2])
+k('Pistons',2002,2026,'blue #003da5,red #d50032,white','#003da5','v',['#d50032'],['DETROIT','arch','#d50032',W],['#d50032',W],['panel','#d50032',9,W,2])
+k('Raptors',2000,2003,'purple #753bbd,black,red #d50032','#753bbd','v',['#d50032'],['TORONTO','arch',W,'#d50032'],[W,'#d50032'],['slash',Bk,G])
+k('Raptors',2016,2017,'red #ba0c2f,black,white','#ba0c2f','v',[Bk,W],['RAPTORS','bow',W,None],[W,None],['slash',Bk,W])
+k('Raptors',2018,2020,'red #ba0c2f,black,white','#ba0c2f','v',[Bk,G],['RAPTORS','bow',W,None],[W,None],['claw',Bk])
+k('Rockets',1986,1995,'red #c8102e,yellow #ffc72c,white','#c8102e','u',['#ffc72c',W],['HOUSTON','rise',W,None],[W,None])
+k('Rockets',1996,2003,'navy #0c2340,red #c8102e,white','#0c2340','u',['#c8102e',W,'#c8102e'],['ROCKETS','mid','#c8102e',W],[W,'#c8102e','tl'],None,[['drip','#b9d3ee']])
+k('Rockets',2011,2017,'red #c8102e,silver,white','#ba0c2f','v',['#9c0a27'],['ROCKETS','flat',W,None],[W,None],None,[['raglan',G]])
+k('Rockets',2018,2019,'red #c8102e,silver,white','#ba0c2f','v',[G],['ROCKETS','flat',W,None],[W,None],['claw',G])
+k('Rockets',2020,2026,'red #c8102e,black,white','#c8102e','v',[Bk,W],['ROCKETS','flat',W,None],[W,None],['panel',Bk,7,W,2],None,False)
+k('Spurs',1990,2010,'black,silver,white',Bk,'u',[G,Bk,G],['SPURS','arch',W,None],[W,G],['panel',G,9,W,3])
+k('Spurs',2011,2017,'black,silver,white',Bk,'v',[G,Bk,G],['SPURS','arch',W,None],[W,G],['panel',G,9,W,3])
+k('Spurs',2018,2026,'black,silver,white',Bk,'v',[G],['SPURS','flat',W,None],[W,None],['panel',W,9])
+k('Suns',1986,1992,'purple #702f8a,orange #ff5a1f,white','#702f8a','u',['#ff5a1f',W],['PHOENIX','arch','#ff5a1f',W],['#ff5a1f',W])
+k('Suns',1993,2000,'purple #5f259f,orange #ff6a13,black','#5f259f','u',[Bk,'#ff6a13'],['SUNS','tilt',W,Bk],[W,Bk],None,[['sun','#ff6a13','#ffb000']])
+k('Suns',2001,2013,'purple #5c2d91,grey #63666a,orange #e56020','#5c2d91','v',['#63666a','#e56020'],['PHOENIX','arch',W,'#e56020'],[W,'#e56020'],['panel','#63666a',14,'#e56020',2],[['oval','#e56020']])
+k('Suns',2018,2023,'purple #1d1160,orange #e56020,white','#1d1160','v',['#e56020',W],['PHOENIX','flat',W,'#e56020'],['#e56020',None],['taper','#e56020',W])
+k('Suns',2024,2026,'purple #1d1160,orange #e56020,white','#1d1160','v',['#e56020',W],['SUNS','tilt',W,'#e56020'],[W,None],None,[['sun2','#e56020']])
+k('SuperSonics',1986,1995,'green #00843d,yellow #ffc72c,white','#00843d','u',['#ffc72c',W,'#ffc72c'],['SONICS','dome','#00843d',None],['#ffc72c',W,'l'],None,[['dome',W,'#ffc72c']])
+k('SuperSonics',1996,2001,'dark green #183a33,red #b5232b,gold #d9952e','#183a33','u',['#b5232b','#d9952e','#b5232b'],['SONICS','tilt','#b5232b',W],[W,'#b5232b','r'],['leftbar','#b5232b','#d9952e'])
+k('Thunder',2009,2019,'blue #0072ce,orange #ef5b24,navy #0c2340','#0072ce','v',['#0c2340','#ef5b24'],['OKLAHOMA','arch',W,'#0c2340','CITY'],[W,'#0c2340'],['panel','#0c2340',5,'#ef5b24',3,'#ffc72c',1])
+k('Thunder',2020,2026,'blue #0072ce,orange #ef5b24,navy #0c2340','#0072ce','v',['#0c2340','#ef5b24'],['THUNDER','arch',W,'#ef5b24'],[W,'#ef5b24'],['panel','#0c2340',5,'#ef5b24',3])
+k('Timberwolves',1997,2008,'blue #236192,black,green #1f9e4b','#236192','u',[Bk],['TIMBERWOLVES','arch',W,Bk],[W,Bk],None,[['trees','#1f9e4b']])
+k('Timberwolves',2018,2026,'navy #0c2340,blue #236192,white','#0c2340','v',['#236192'],['MINNESOTA','flat',W,None],[W,None],None,[['yoke','#236192',W]])
+k('Trail Blazers',1986,1991,'black,red #ba0c2f,white',Bk,'u',['#ba0c2f',W],['BLAZERS','flat','#e03a3e',W],['#e03a3e',W,'rs'],None,[['sash','#ba0c2f',W]])
+k('Trail Blazers',1992,2002,'black,red #c8102e,white',Bk,'u',['#c8102e'],['BLAZERS','tilt',W,'#c8102e'],[W,'#c8102e','rs'],None,[['sash','#c8102e',W]])
+k('Trail Blazers',2018,2026,'black,red #c8102e,white',Bk,'v',['#c8102e',W],['PORTLAND','flat',W,None],[W,'#c8102e','rs'],None,[['sash','#c8102e',W]])
+k('Warriors',1989,1997,'blue #003594,yellow #ffc72c,white','#003594','u',['#ffc72c',W,'#ffc72c'],['WARRIORS','arch',W,'#ffc72c'],['#ffc72c',W],None,None,False)
+k('Warriors',2011,2019,'blue #0057b8,yellow #ffc72c,white','#0057b8','v',['#ffc72c'],['GOLDEN STATE','high',W,None],[W,None,'m'],['panel',W,3,'#ffc72c',3],[['disc','#ffc72c']],False)
+k('Warriors',2020,2026,'blue #1d428a,yellow #ffc72c,white','#1d428a','v',['#ffc72c',W],['GOLDEN STATE','high','#ffc72c',None],[W,None,'m'],['panel','#ffc72c',4],[['disc','#ffc72c']],False)
+k('Wizards',2012,2023,'red #c8102e,navy #0c2340,white','#c8102e','v',['#0c2340',W],['WASHINGTON','flat',W,None],[W,'#0c2340'],['panel','#0c2340',5,W,2],[['hoop','#0c2340',W]],False)
+def find(n,s):
+  for a,z,o,r in K[n]:
+    if a<=s<=z:return o,r,(n,a)
+  raise KeyError((n,s))
+def kit(n,s):return find(n,s)[0]

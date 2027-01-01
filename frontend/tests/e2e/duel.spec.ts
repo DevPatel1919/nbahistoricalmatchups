@@ -150,7 +150,7 @@ test.describe("the static site with the duel backend unavailable", () => {
     page.on("request", (req) => {
       if (req.url().startsWith(API)) hits.push(req.url());
     });
-    await page.goto("/");
+    await page.goto("/matchup");
     await expect(page.locator(".search-box input").first()).toBeVisible();
     await page.goto("/1998-bulls-vs-2017-warriors");
     await expect(page.locator(".winner-card__prob")).toBeVisible();
