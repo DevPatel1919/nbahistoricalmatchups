@@ -1339,8 +1339,8 @@ answer on 2026-11-03, and deployment phase 3 is still PR #26.
 
 1. **Merge the stack in order:** #27, #28, #29, #30, #31, #32, then the Session 6 and
    7 PRs. `VITE_ASK_COURT` is unset, so merging changes nothing live.
-2. **See it on staging:** set `VITE_ASK_COURT=1` in the Pages **Preview** environment,
-   then `git push origin main:staging`.
+2. **See it on staging:** `git push origin main:staging`. The `staging` branch builds
+   with the panel on by itself since 2027-01-01 (`frontend/buildEnv.ts`).
 3. **Production**, after deployment phase 3, asking before each step:
    - `npx wrangler d1 create court-ask`, and paste the id into `wrangler.jsonc`'s top
      level (it's a placeholder now);
