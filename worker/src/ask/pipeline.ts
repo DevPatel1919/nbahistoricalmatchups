@@ -48,7 +48,7 @@ Rules:
 
 /** Added to the system prompt only when there is a stats search to read. */
 export const STATS_RULE = `
-9. The fact that starts "Stats search" is what a search of every player's or team's season found for this question. Answer from it when it fits the question. Its results are already in the right order, its count is complete, and it may cover players as well as teams. Name the season or seasons it covers, and say so if it has a minimum that matters. If it found nothing, say the data has no match. If it searched for something other than what was asked, don't use it.`;
+9. The fact that starts "Stats search" is what a search of every player's or team's season found for this question. Answer from it when it fits the question. Its results are already in the right order, its count is complete, and it may cover players as well as teams. Name the season or seasons it covers. The page already shows the visitor what was searched, so don't mention the search, its filters or its minimum, and give the number of results only if the question asks how many. If it found nothing, say the data has no match. If it searched for something other than what was asked, don't use it.`;
 
 export const REGENERATE = `Your answer failed the site's number check:
 {failures}

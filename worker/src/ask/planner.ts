@@ -20,7 +20,7 @@ Fields (leave out any you don't need):
 "subject": "players" or "teams"
 "sort": {"stat", "as", "order"}. order: "most" or "least" for the biggest or smallest number, "best" or "worst" for quality
 "filters": [{"stat", "as", "op", "value"}]. op: ">=", ">", "<=", "<", "="
-"players": full names, only when the question asks about those players themselves. Write nicknames out: "Shaq" is "Shaquille O'Neal"
+"players": full names, only for players the question itself names. Never list players from memory, and never put a team here. Write nicknames out: "Shaq" is "Shaquille O'Neal"
 "position": "guard", "forward" or "center"
 "playoffs": true for playoff stats. Players only, apart from the team stats playoff_wins and championships
 "combine": true to add seasons together: career totals, a whole decade's totals, or a franchise's history. Otherwise each season is its own result
@@ -44,6 +44,8 @@ How many players averaged 30 points in the 2010s? {"subject":"players","sort":{"
 Which teams won 60 games with a slow pace? {"subject":"teams","sort":{"stat":"wins","order":"most"},"filters":[{"stat":"wins","op":">=","value":60},{"stat":"pace","as":"vs_league","op":"<=","value":-0.5}],"limit":10}
 Who has the most career playoff points? {"subject":"players","playoffs":true,"combine":true,"sort":{"stat":"points","as":"total","order":"most"}}
 Which franchise has won the most titles? {"subject":"teams","combine":true,"sort":{"stat":"championships","order":"most"}}
+Compare Kobe Bryant and Tracy McGrady in 2003. {"subject":"players","players":["Kobe Bryant","Tracy McGrady"],"sort":{"stat":"points","as":"per_game","order":"most"}}
+What was the best team that missed the playoffs? {"subject":"teams","made_playoffs":false,"sort":{"stat":"win_pct","order":"best"}}
 Why does the simulator like the 1996 Bulls? {"search":false}`;
 
 // ---------------------------------------------------------------------------
@@ -178,14 +180,25 @@ const season = (value: unknown): number | null => {
   return value !== null && value !== undefined && Number.isInteger(n) && n >= FIRST_SEASON - 40 && n <= LAST_SEASON + 10 ? Math.min(LAST_SEASON, Math.max(FIRST_SEASON, n)) : null;
 };
 
+/** What a question with no stat of its own ("compare these two", "the best team") is sorted by. */
+const DEFAULT_SORT = { players: { stat: "points", as: "per_game", order: "most" }, teams: { stat: "win_pct", order: "best" } };
+
+/** Whether the question mentions a player: any name of theirs that isn't just an initial. */
+function mentions(question: string, player: Player): boolean {
+  const padded = " " + normalizeName(question).replace(/s\b/g, "") + " ";
+  return [...player.norm.split(" "), ...player.aliases].some((name) => name.length > 2 && padded.includes(" " + name.replace(/s\b/g, "") + " "));
+}
+
 export type Reading = { plan: Plan } | { missing: string } | null;
 
 /** A plan from the model's JSON, or null when any part isn't in the catalogs. missing: a named player the data doesn't have. */
-export function readPlan(raw: Json, link: Link, list: Player[]): Reading {
-  if (raw.search === false || (raw.subject !== "players" && raw.subject !== "teams") || !isObject(raw.sort)) return null;
+export function readPlan(raw: Json, link: Link, list: Player[], question = "", linker: Linker | null = null): Reading {
+  if (raw.search === false || (raw.subject !== "players" && raw.subject !== "teams")) return null;
   const subject = raw.subject;
+  // With nothing else to go on, a default stat would answer a question nobody asked.
+  const narrowed = [raw.players, raw.filters].some((x) => Array.isArray(x) && x.length > 0) || (subject === "teams" && (typeof raw.made_playoffs === "boolean" || raw.champions === true));
   const catalog = subject === "players" ? PLAYER_STATS : TEAM_STATS;
-  const { stat, as, order } = raw.sort;
+  const { stat, as, order } = isObject(raw.sort) ? raw.sort : raw.sort === undefined && narrowed ? (DEFAULT_SORT[subject] as Json) : {};
   if (!has(catalog, stat)) return null;
   const sortAs = readAs(subject, stat, as);
   if (sortAs === null) return null;
@@ -216,15 +229,26 @@ export function readPlan(raw: Json, link: Link, list: Player[]): Reading {
 
   const active = [...seasons, ...link.keys.map((k) => Number(k.slice(0, 4)))];
   if (range) for (let s = range[0]; s <= range[1]; s++) active.push(s);
-  const found: Player[] = [];
+  let found: Player[] = [];
+  const franchises = [...link.franchises];
   if (subject === "players" && Array.isArray(raw.players)) {
     for (const name of raw.players.slice(0, MAX_PLAYERS)) {
       if (typeof name !== "string" || !name.trim()) continue;
       const player = findPlayer(list, name, active);
+      // "A Laker" can come back as a player called Los Angeles Lakers.
+      const team = player ? undefined : (linker?.link(name).franchises[0] ?? linker?.link(name + "s").franchises[0]);
+      if (team) {
+        if (!franchises.includes(team)) franchises.push(team);
+        continue;
+      }
       if (!player) return { missing: name.trim().slice(0, 60) };
       if (!found.includes(player)) found.push(player);
     }
   }
+
+  // Several players the question never names are the model's guess at who might lead, and could leave
+  // out who does. A single one may be a nickname the data doesn't know.
+  if (question && found.length > 1 && !found.some((p) => mentions(question, p))) found = [];
 
   const stage = raw.playoffs === true ? "playoffs" : "regular";
   // Team rows hold regular-season averages; a playoff average would be the wrong number.
@@ -247,7 +271,7 @@ export function readPlan(raw: Json, link: Link, list: Player[]): Reading {
       players: found,
       position: subject === "players" && typeof raw.position === "string" ? (POSITIONS[raw.position.toLowerCase()] ?? null) : null,
       teamKeys: link.keys,
-      nicknames: link.keys.length ? [] : link.franchises,
+      nicknames: link.keys.length ? [] : franchises,
       range,
       seasons,
       champions: flag(raw.champions),
@@ -308,7 +332,7 @@ export async function statsSearch(deps: AskDeps, question: string, context: Page
   const title = (key: string) => titles.get(key) ?? key;
   const reply = await models.chat(plannerMessages(question, link, title), MAX_TOKENS);
   const raw = parseReply(reply.text);
-  const reading = raw && readPlan(raw, link, list);
+  const reading = raw && readPlan(raw, link, list, question, linker);
   if (!reading) return { result: null, neurons: reply.neurons };
   if ("missing" in reading) {
     const searched = "Players named " + reading.missing;

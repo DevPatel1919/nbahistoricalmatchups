@@ -1437,9 +1437,13 @@ style of minimum (70% of games or a qualifying total), which the page shows.
 **Checked**
 - `worker/scripts/check-ask-stats.mjs`: 34 known leaders and records through the real
   tables, without a model. All 34 are right.
-- Not measured yet: how often the real model picks the right search. Run
-  `node scripts/ask-stats-live.mjs https://api-staging.courtofalltime.win` from `worker/` once it is on
-  staging, and record the result here.
+- On staging (2027-01-02, commit 2e40022) with the real model, `worker/scripts/ask-stats-live.mjs`
+  asked 18 questions: 15 were answered correctly or correctly refused, in 1.6 to 4.0 s and about 31
+  neurons each. (The script printed 13; two expected answers in the fixture were wrong and are fixed.)
+  The three misses were false refusals: comparing two players, the best team to miss the playoffs,
+  and "by a Laker". One right answer came from a list of players the model guessed. Fixes for all of
+  these are in the next commit and **have not been run against the real model yet**. Two of the
+  questions are now examples in the prompt, so they no longer test it; three new ones were added.
 
 **Known limits.** Career totals miss seasons before 1985–86, and the answer says so for players
 it affects. No stats against one opponent, game logs, ages, or playoff team ratings. Names follow

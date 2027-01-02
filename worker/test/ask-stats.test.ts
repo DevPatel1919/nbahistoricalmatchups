@@ -181,11 +181,11 @@ describe("reading a plan", () => {
   const planOf = (reading: ReturnType<typeof read>) => (reading as { plan: Plan }).plan;
 
   it("accepts every example in its own prompt", () => {
-    const named = [...list, { ...player(1), name: "Michael Jordan", norm: "michael jordan" }];
+    const named = [...list, ...["Michael Jordan", "Kobe Bryant", "Tracy McGrady"].map((name) => ({ ...player(1), name, norm: normalizeName(name) }))];
     const examples = PLANNER_PROMPT.split("Examples:\n")[1].split("\n").map((line) => line.slice(line.indexOf("{")));
-    expect(examples).toHaveLength(7);
+    expect(examples).toHaveLength(9);
     for (const json of examples.slice(0, -1)) expect(readPlan(parseReply(json) as Record<string, unknown>, empty, named), json).toHaveProperty("plan");
-    expect(readPlan(parseReply(examples[6]) as Record<string, unknown>, empty, named)).toBeNull();
+    expect(readPlan(parseReply(examples[8]) as Record<string, unknown>, empty, named)).toBeNull();
   });
 
   it("takes seasons from the question, not from the model", () => {
@@ -204,6 +204,16 @@ describe("reading a plan", () => {
     expect(read({ subject: "teams", playoffs: true, sort: { stat: "pace" } })).toBeNull();
     expect(parseReply("no json here")).toBeNull();
     expect(parseReply('```json\n{"search":false}\n```')).toEqual({ search: false });
+  });
+
+  it("drops players the model guessed, and reads a team given as a player", () => {
+    const guess = { ...base, players: ["Ace Guard", "Hot Hand"] };
+    const ask = (raw: Record<string, unknown>, question: string) => planOf(readPlan(raw, linkAround(linker, question, list), list, question, linker));
+    expect(ask(guess, "Who led the 2005 Suns in assists?").players).toEqual([]);
+    expect(ask(guess, "Compare Guard's and Hand's assists").players).toHaveLength(2);
+    expect(ask({ ...base, players: ["Ace Guard"] }, "How many assists did the old maestro have?").players).toHaveLength(1);
+    expect(ask({ ...base, players: ["Los Angeles Lakers"] }, "most assists by a Laker")).toMatchObject({ players: [], nicknames: ["Lakers"] });
+    expect(ask({ subject: "players", players: ["Ace Guard"] }, "Tell me about Ace Guard").sort).toMatchObject({ stat: "points", as: "per_game" });
   });
 
   it("reads percentages written either way", () => {
