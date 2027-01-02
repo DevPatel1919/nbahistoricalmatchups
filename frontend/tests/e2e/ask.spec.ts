@@ -225,6 +225,18 @@ test.describe("/ask", () => {
     await expect(chats(page).getByText("Your chats will be listed here.")).toBeVisible();
   });
 
+  test("a stats answer says what was searched, and still does when the chat is reopened", async ({ page }) => {
+    const searched = "Players; 2004–05; regular season; sorted by total assists, highest first";
+    await answerWith(page, async (route) => {
+      await route.fulfill(sse(stream("Steve Nash led with 861 assists [F1].").replace('"askId":"x"', '"askId":"x","searched":' + JSON.stringify(searched))));
+    });
+    await page.goto("/ask");
+    await page.getByRole("button", { name: "Who had the most assists in 2005?" }).click();
+    await expect(page.getByText("Searched: " + searched)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Searched: " + searched)).toBeVisible();
+  });
+
   test("an answer that arrives after switching chats goes to the chat that asked", async ({ page }) => {
     await chatApi(page);
     await page.goto("/ask");

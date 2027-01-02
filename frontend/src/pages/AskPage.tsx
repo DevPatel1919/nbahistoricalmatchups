@@ -6,8 +6,8 @@ import { addTurn, chatDay, deleteAllChats, deleteChat, historyFor, loadAsk, usag
 
 const STARTERS = [
   "Why does the simulator favour the '17 Warriors over the '96 Bulls?",
-  "Who won the 1994-95 championship?",
-  "How well did the 1994 SuperSonics shoot from three?",
+  "Who had the most assists in 2005?",
+  "Which teams won 60 games with a slow pace?",
   "How does the simulator work?",
 ];
 const MAX_QUESTION = 300;
@@ -84,10 +84,10 @@ export default function AskPage() {
         controller.signal,
       );
       // Assigned in the handlers above, which TypeScript can't see.
-      const { asked, sources } = meta as unknown as AskMeta;
+      const { asked, searched, sources } = meta as unknown as AskMeta;
       const { grounded, fallback, usage: left } = done as unknown as AskDone;
       // Saved even if the visitor has moved to another chat or page: the question is already used.
-      setStore(addTurn(chatId, { question: text, asked, answer, sources, grounded, fallback }));
+      setStore(addTurn(chatId, { question: text, asked, searched, answer, sources, grounded, fallback }));
       if (left) setUsage(left);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -175,7 +175,7 @@ export default function AskPage() {
         {empty && (
           <div className="chat__start">
             <p className="ask__intro">
-              Ask about any NBA team-season since 1985&ndash;86, or how the simulator works. You can follow up on any answer.
+              Ask about any NBA team or player&apos;s season since 1985&ndash;86, or how the simulator works. You can follow up on any answer.
             </p>
             <div className="chat__starters">
               {STARTERS.map((text) => (
@@ -193,7 +193,7 @@ export default function AskPage() {
               <p className="chat__question">{turn.question}</p>
               <div className="chat__answer">
                 {turn.asked && turn.asked.toLowerCase() !== turn.question.toLowerCase() && <p className="chat__asked">Read as: {turn.asked}</p>}
-                <AskAnswer answer={turn.answer} sources={turn.sources} grounded={turn.grounded} />
+                <AskAnswer answer={turn.answer} sources={turn.sources} grounded={turn.grounded} searched={turn.searched} />
               </div>
             </div>
           ))}

@@ -79,6 +79,7 @@ python scripts/build_rag_tool_fixtures.py           # the tool fixtures the Work
 python scripts/build_rag_worker_fixtures.py         # the parity fixtures (questions, real answers)
 python -m pytest tests/test_rag_*.py
 python scripts/eval_rag.py --config answer-gemma4 --split dev     # model calls go to Workers AI, cached and capped
+python scripts/build_ask_stats.py --env staging     # the stats search's player and team tables (never committed); needs data/raw/
 python scripts/upload_rag_index.py --env staging    # Vectorize, D1 (ASK_DB), KV; production only with the owner's OK
 ```
 

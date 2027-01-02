@@ -415,7 +415,7 @@ describe("log", () => {
     await (await ask({ question: "How does the simulator work?" })).text();
     const row = await db.prepare("SELECT * FROM ask_log").first<Record<string, unknown>>();
     expect(row).toMatchObject({ question: "How does the simulator work?", grounded: 1, fallback: 0 });
-    expect(Object.keys(row as object).sort()).toEqual(["asked", "created_at", "fallback", "grounded", "id", "latency_ms", "linked", "question", "sources"]);
+    expect(Object.keys(row as object).sort()).toEqual(["asked", "created_at", "fallback", "grounded", "id", "latency_ms", "linked", "question", "searched", "sources"]);
   });
 
   it("writes nothing when switched off", async () => {

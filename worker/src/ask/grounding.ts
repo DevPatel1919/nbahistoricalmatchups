@@ -99,7 +99,9 @@ function normalize(text: string): string {
     .replaceAll(DASH, "-")
     .replace(/—/g, "-")
     .replace(/[’‘]/g, "'")
-    .replace(/[  ]/g, " ");
+    .replace(/[  ]/g, " ")
+    // "1,164" and "1164" are one number.
+    .replace(/(?<![\d.,])(\d{1,3}),(\d{3})(?![\d,])/g, "$1$2");
 }
 
 function placesOf(digits: string): number {

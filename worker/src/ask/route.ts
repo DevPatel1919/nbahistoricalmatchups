@@ -8,7 +8,8 @@
 // random id, which the daily allowance is counted against (usage.ts).
 //
 // The response is text/event-stream, with events in this order:
-//   meta   { askId, linked, sources: [{ label, id, title, kind, text }], asked? }   asked: how a follow-up was read
+//   meta   { askId, linked, sources: [{ label, id, title, kind, text }], asked?, searched? }
+//          asked: how a follow-up was read. searched: what the stats search looked for (planner.ts)
 //   token  { text }
 //   done   { grounded, removed, citations, fallback, neurons, usage? }
 //   error  { code }  instead of what's left, if something fails mid-answer
@@ -198,13 +199,13 @@ async function charge(db: D1Database, now: number, neurons: number): Promise<voi
     .run();
 }
 
-type LogRow = { id: string; question: string; asked?: string; linked: string[]; sources: string[]; grounded: boolean; fallback: boolean; latencyMs: number };
+type LogRow = { id: string; question: string; asked?: string; searched?: string; linked: string[]; sources: string[]; grounded: boolean; fallback: boolean; latencyMs: number };
 
 async function writeLog(env: Env, db: D1Database, now: number, row: LogRow): Promise<void> {
   if (env.ASK_LOG_QUESTIONS !== "1") return;
   await db
-    .prepare("INSERT INTO ask_log (id, created_at, question, linked, sources, grounded, fallback, latency_ms, asked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(row.id, now, row.question, JSON.stringify(row.linked), JSON.stringify(row.sources), row.grounded ? 1 : 0, row.fallback ? 1 : 0, row.latencyMs, row.asked ?? null)
+    .prepare("INSERT INTO ask_log (id, created_at, question, linked, sources, grounded, fallback, latency_ms, asked, searched) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(row.id, now, row.question, JSON.stringify(row.linked), JSON.stringify(row.sources), row.grounded ? 1 : 0, row.fallback ? 1 : 0, row.latencyMs, row.asked ?? null, row.searched ?? null)
     .run();
 }
 
@@ -314,7 +315,7 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
   if (!Number.isFinite(budget) || (await spentToday(db, now)) + ANSWER_ESTIMATE > budget) throw new ApiError("ask_budget");
   const allowance = await takeQuestion(env, db, clientId, ipKey, now);
 
-  const deps: AskDeps = { chunks: data.chunks, titles: data.titles, linker: data.linker, tools, models };
+  const deps: AskDeps = { chunks: data.chunks, titles: data.titles, linker: data.linker, tools, models, db };
   // A question the service couldn't answer is given back. A visitor who leaves mid-answer
   // has still spent the model call, so a failed send isn't refunded.
   const orRefund = async <T>(work: Promise<T>): Promise<T> => {
@@ -345,7 +346,8 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
         return { label: "C" + (i + 1), id, title: chunk.title, kind: chunk.type, text: promptText(chunk) };
       }),
     ];
-    await send("meta", { askId, linked: got.link.keys, sources, ...reread });
+    const looked = got.stats ? { searched: got.stats.searched } : {};
+    await send("meta", { askId, linked: got.link.keys, sources, ...reread, ...looked });
     const answer = await orRefund(generate(deps, asked, got, question));
     const neurons = rewriteNeurons + got.neurons + answer.neurons;
     await charge(db, now, neurons);
@@ -364,6 +366,7 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
       id: askId,
       question,
       ...reread,
+      ...looked,
       linked: got.link.keys,
       sources: got.chunkIds,
       grounded: answer.grounded,

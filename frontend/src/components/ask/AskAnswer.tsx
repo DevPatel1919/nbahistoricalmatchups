@@ -9,13 +9,14 @@ function withoutTitle(source: AskSource): string {
   return lines.join("\n");
 }
 
-/** One answer, with its citations as numbered buttons that open the source. */
-export default function AskAnswer({ answer, sources, grounded }: { answer: string; sources: AskSource[]; grounded: boolean }) {
+/** One answer, with its citations as numbered buttons that open the source. searched says what the stats search looked for, so a misread question shows. */
+export default function AskAnswer({ answer, sources, grounded, searched }: { answer: string; sources: AskSource[]; grounded: boolean; searched?: string }) {
   const [opened, setOpened] = useState<string | null>(null);
   const openedSource = sources.find((s) => s.label === opened);
 
   return (
     <>
+      {searched && <p className="ask__searched">Searched: {searched}</p>}
       <p className="ask__answer">
         {splitCitations(answer).map((part, i) =>
           "text" in part ? (
