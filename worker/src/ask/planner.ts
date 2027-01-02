@@ -189,6 +189,14 @@ function mentions(question: string, player: Player): boolean {
   return [...player.norm.split(" "), ...player.aliases].some((name) => name.length > 2 && padded.includes(" " + name.replace(/s\b/g, "") + " "));
 }
 
+const ASKS_WHO = /\b(who|whose|which|what (?:player|guard|forward|center|centre)|most|least|fewest|best|worst|highest|lowest|top|leaders?|led|leading)\b/;
+
+/** Players the question names in full, for a comparison the model wouldn't plan ("who was better, ... or ...?"). */
+function namedInFull(question: string, list: Player[]): string[] {
+  const padded = " " + normalizeName(question) + " ";
+  return [...new Set(list.filter((p) => p.norm.includes(" ") && padded.includes(" " + p.norm + " ")).map((p) => p.name))];
+}
+
 export type Reading = { plan: Plan } | { missing: string } | null;
 
 /** A plan from the model's JSON, or null when any part isn't in the catalogs. missing: a named player the data doesn't have. */
@@ -246,9 +254,10 @@ export function readPlan(raw: Json, link: Link, list: Player[], question = "", l
     }
   }
 
-  // Several players the question never names are the model's guess at who might lead, and could leave
-  // out who does. A single one may be a nickname the data doesn't know.
-  if (question && found.length > 1 && !found.some((p) => mentions(question, p))) found = [];
+  // Players the question never names are the model's guess at who might lead, and searching only
+  // them gives a wrong leader (staging said Jordan led the 1996 Bulls in rebounding). A single one
+  // is kept when the question isn't asking who: it may be a nickname the data doesn't know.
+  if (question && !found.some((p) => mentions(question, p)) && (found.length > 1 || ASKS_WHO.test(normalizeQuestion(question)))) found = [];
 
   const stage = raw.playoffs === true ? "playoffs" : "regular";
   // Team rows hold regular-season averages; a playoff average would be the wrong number.
@@ -332,7 +341,11 @@ export async function statsSearch(deps: AskDeps, question: string, context: Page
   const title = (key: string) => titles.get(key) ?? key;
   const reply = await models.chat(plannerMessages(question, link, title), MAX_TOKENS);
   const raw = parseReply(reply.text);
-  const reading = raw && readPlan(raw, link, list, question, linker);
+  let reading = raw && readPlan(raw, link, list, question, linker);
+  if (!reading) {
+    const compared = namedInFull(question, list);
+    if (compared.length >= 2) reading = readPlan({ subject: "players", players: compared, combine: !link.seasons.length && !link.keys.length }, link, list, question, linker);
+  }
   if (!reading) return { result: null, neurons: reply.neurons };
   if ("missing" in reading) {
     const searched = "Players named " + reading.missing;

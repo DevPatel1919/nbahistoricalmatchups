@@ -216,6 +216,13 @@ describe("reading a plan", () => {
     expect(ask({ subject: "players", players: ["Ace Guard"] }, "Tell me about Ace Guard").sort).toMatchObject({ stat: "points", as: "per_game" });
   });
 
+  it("doesn't let one guessed player stand in for the leader", () => {
+    const ask = (question: string) => planOf(readPlan({ ...base, players: ["Ace Guard"] }, linkAround(linker, question, list), list, question, linker)).players.length;
+    expect(ask("Who led the 2005 Suns in assists?")).toBe(0);
+    expect(ask("Most assists by a guard?")).toBe(1); // "guard" is this player's surname
+    expect(ask("Who had more assists, Ace Guard or the field?")).toBe(1);
+  });
+
   it("reads percentages written either way", () => {
     for (const value of [40, 0.4, "40%"]) expect(planOf(read({ ...base, filters: [{ stat: "three_pct", op: ">=", value }] })).filters[0].value).toBe(0.4);
   });
@@ -261,6 +268,12 @@ describe("the whole search", () => {
     for (const q of ["How does the simulator work?", "Why does the simulator favour the '96 Bulls?", "Tell me about the 2004 Pistons"]) expect((await statsSearch(d, q)).neurons, q).toBe(0);
     expect(d.asked).toHaveLength(0);
     for (const q of ["Who led the league in scoring in 1990?", "How good was Big Center?", "slowest champions"]) expect(worthPlanning(q, list), q).toBe(true);
+  });
+
+  it("compares two players named in full even when the model won't", async () => {
+    const { result } = await statsSearch(deps('{"search":false}'), "Who was better in 1990, Ace Guard or Big Center?");
+    expect(result?.searched).toContain("Ace Guard, Big Center; 1989–90");
+    expect((await statsSearch(deps('{"search":false}'), "Who was better in 1990, Ace Guard?")).result).toBeNull();
   });
 
   it("carries on without a search when the model's reply can't be used", async () => {

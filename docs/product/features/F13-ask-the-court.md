@@ -1442,8 +1442,13 @@ style of minimum (70% of games or a qualifying total), which the page shows.
   neurons each. (The script printed 13; two expected answers in the fixture were wrong and are fixed.)
   The three misses were false refusals: comparing two players, the best team to miss the playoffs,
   and "by a Laker". One right answer came from a list of players the model guessed. Fixes for all of
-  these are in the next commit and **have not been run against the real model yet**. Two of the
-  questions are now examples in the prompt, so they no longer test it; three new ones were added.
+  these went to staging the same day (commit 2b043bc). Two of the questions are now examples in the
+  prompt, so they no longer test it; three new ones were added.
+- Second staging run (commit 2b043bc), 10 questions: 8 right, and the three misses fixed. It refused
+  "who was better in 2006, Dirk Nowitzki or Elton Brand?", and **gave one wrong answer**: it guessed
+  Michael Jordan, searched only him, and said he led the 1996 Bulls in rebounding. Players the
+  question doesn't name are now dropped, and two players named in full are always compared. Those two
+  fixes have tests but **have not been run against the real model yet**.
 
 **Known limits.** Career totals miss seasons before 1985–86, and the answer says so for players
 it affects. No stats against one opponent, game logs, ages, or playoff team ratings. Names follow
