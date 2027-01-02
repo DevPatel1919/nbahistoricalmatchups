@@ -22,6 +22,7 @@ export default function AskPanel({ pair, names }: { pair: Pair; names: string })
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState("");
   const [sources, setSources] = useState<AskSource[]>([]);
+  const [searched, setSearched] = useState<string | undefined>();
   const [done, setDone] = useState<AskDone | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const inFlight = useRef<AbortController | null>(null);
@@ -37,13 +38,17 @@ export default function AskPanel({ pair, names }: { pair: Pair; names: string })
     setAsked(label);
     setAnswer("");
     setSources([]);
+    setSearched(undefined);
     setDone(null);
     setFailure(null);
     try {
       await askCourt(
         body,
         {
-          onMeta: (meta) => setSources(meta.sources),
+          onMeta: (meta) => {
+            setSources(meta.sources);
+            setSearched(meta.searched);
+          },
           onText: (text) => setAnswer((current) => current + text),
           onDone: setDone,
         },
@@ -68,7 +73,7 @@ export default function AskPanel({ pair, names }: { pair: Pair; names: string })
   const continueChat = () => {
     if (!done) return;
     const id = crypto.randomUUID();
-    addTurn(id, { question: asked + " (" + names + ")", answer, sources, grounded: done.grounded, fallback: done.fallback });
+    addTurn(id, { question: asked + " (" + names + ")", answer, sources, searched, grounded: done.grounded, fallback: done.fallback });
     void navigate("/ask?c=" + id);
   };
 
@@ -113,7 +118,7 @@ export default function AskPanel({ pair, names }: { pair: Pair; names: string })
           </p>
         )}
         {failure && <p className="ask__failure">{failure}</p>}
-        {answer && <AskAnswer key={asked} answer={answer} sources={sources} grounded={done?.grounded ?? true} />}
+        {answer && <AskAnswer key={asked} answer={answer} sources={sources} grounded={done?.grounded ?? true} searched={searched} />}
       </div>
 
       {done && (

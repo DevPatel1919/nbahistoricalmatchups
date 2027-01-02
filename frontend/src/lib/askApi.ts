@@ -6,8 +6,8 @@
 import { DUEL_API } from "./duelApi";
 
 export type AskSource = { label: string; id: string | null; title: string; kind: string; text: string };
-/** asked: how the Worker read a follow-up, when that differs from what was typed. */
-export type AskMeta = { askId: string; linked: string[]; sources: AskSource[]; asked?: string };
+/** asked: how the Worker read a follow-up, when that differs from what was typed. searched: what its stats search looked for. */
+export type AskMeta = { askId: string; linked: string[]; sources: AskSource[]; asked?: string; searched?: string };
 /** The visitor's day: questions are counted per UTC day, and resetsAt is when the next one starts. */
 export type AskUsage = { limit: number; remaining: number; resetsAt: number };
 export type AskDone = { grounded: boolean; removed: number; citations: string[]; fallback: boolean; usage?: AskUsage };

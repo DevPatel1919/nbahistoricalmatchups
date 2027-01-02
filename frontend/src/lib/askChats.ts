@@ -8,6 +8,8 @@ export type ChatTurn = {
   question: string;
   /** How a follow-up was read, when that differs from what was typed. */
   asked?: string;
+  /** What the stats search looked for, when there was one. */
+  searched?: string;
   answer: string;
   /** Only the sources the answer cites; the rest would fill the browser's storage. */
   sources: AskSource[];

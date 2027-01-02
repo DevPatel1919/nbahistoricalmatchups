@@ -3345,7 +3345,8 @@ select {
   max-width: 68ch;
 }
 
-.chat__asked {
+.chat__asked,
+.ask__searched {
   margin: 0 0 4px;
   color: var(--text-dim);
   font-size: 0.875rem;
