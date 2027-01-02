@@ -63,7 +63,9 @@ class Num:
 def normalize(text: str) -> str:
     text = text.replace("−", "-").replace(fmt.DASH, "-").replace("—", "-")
     text = text.replace("’", "'").replace("‘", "'")
-    return text.replace(" ", " ").replace(" ", " ")
+    text = text.replace(" ", " ").replace(" ", " ")
+    # "1,164" and "1164" are one number.
+    return re.sub(r"(?<![\d.,])(\d{1,3}),(\d{3})(?![\d,])", r"\1\2", text)
 
 
 def places(digits: str) -> int:

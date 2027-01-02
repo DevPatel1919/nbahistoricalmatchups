@@ -138,15 +138,16 @@ export default function AboutPage() {
         <>
           <h3>Ask the Court</h3>
           <p>
-            Ask the Court answers questions with a language model running on Cloudflare. It looks up the site's own data,
-            writes an answer from that, and a check removes any number it can't find in the data, but answers can still be
+            Ask the Court answers questions with a language model running on Cloudflare. It looks up the site's own data.
+            For questions about team or player stats, it turns your words into a search of that data and shows you the
+            search. It writes an answer from what it finds, and a check removes any number that isn't there, but answers can still be
             wrong. When you ask a follow-up, the last few turns of that chat are sent along so the model can tell what
             you mean. The suggested questions on a matchup page are built directly from the data, with no model.
           </p>
           <p>
             Your chats are saved in this browser only, until you delete them on the Ask page or clear its data. The
             question you type goes to the same server and, for evaluation, is kept for up to 30 days, with how a follow-up
-            was read, the sources it used and how long it took. It is not stored with your network address, an account, or
+            was read, what it searched for, the sources it used and how long it took. It is not stored with your network address, an account, or
             any id, but don't put anything personal in it. Each day has a limited number of questions. They are counted
             against a random id this browser made for Ask the Court and a scrambled form of your network address; the counts
             are never linked to your questions and are deleted within two days. It isn't betting advice, and it won't answer questions about real upcoming games.

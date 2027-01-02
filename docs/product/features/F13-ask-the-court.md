@@ -479,8 +479,8 @@ The response is `text/event-stream`:
 
 ## Out of scope
 
-- Questions about players. The corpus has no player data that is cleared for
-  use (F12 rights).
+- ~~Questions about players.~~ Added in Session 9 (owner, 2027-01-02): season and career
+  stats only. Awards, injuries, contracts and anything before 1985–86 stay out.
 - ~~Conversation memory beyond one question.~~ Added in Session 8 (owner, 2027-01-01).
 - Fine-tuning any model.
 - Paid model APIs, and serving anything from the owner's PC.
@@ -1396,3 +1396,69 @@ one. Not a measured evaluation: there is no follow-up question set yet. A follow
 2. `npx wrangler deploy --env staging`.
 3. Push the site to the `staging` branch. The new page also answers single questions
    against the old Worker, without follow-ups or the count.
+
+### Session 9: a stats search over players and teams (2027-01-02)
+
+Owner request: let Ask the Court answer player questions from the data the repo already has,
+and search that data itself instead of relying on lists made ahead of time. Nothing is
+deployed by merging.
+
+**The decision this changes.** Player questions were out of scope because the rights to use
+player data weren't settled. The owner was told that the Kaggle file's numbers originate with
+NBA.com, whose terms restrict commercial use and large stats databases, and asked for the
+feature while the site is free. Revisit it before ads or charging. Nothing from
+`data/raw/bbref/` is used. The repo is public, so the built tables are **not committed**;
+they are made from `data/raw/` and uploaded from the owner's PC.
+
+**How a question becomes a search**
+1. `worthPlanning` (`worker/src/ask/planner.ts`) is a word and name check that spends nothing.
+   Questions about the simulator never go further.
+2. One short Gemma call turns the question into JSON: players or teams, a stat to sort by, and
+   filters. It never writes SQL.
+3. `readPlan` checks every field against the catalogs in `worker/src/ask/stats.ts`. Anything
+   unknown ends the search, because dropping a filter would answer a different question.
+   Seasons and teams come from the entity linker, not the model. Names are matched in code.
+4. `stats.ts` builds one `SELECT` from fixed column expressions with every value bound, and
+   writes the rows as fact `[F1]`. The existing generator and grounding check do the rest.
+   With a search, 2 chunks are sent instead of 5, which roughly pays for the planning call.
+5. The page shows "Searched: ..." above the answer, so a misread question is visible.
+   `ask_log.searched` keeps it for 30 days with the question.
+
+A question with no search gets exactly the messages it got before, so Session 4's evaluation
+still describes those. The Python reference has no stats search; `adversarial-013` ("How many
+points did Michael Jordan score in 1996?") is still a refusal there and is now answered by the
+Worker.
+
+**Tables** (`migrations-ask/0003_ask_stats.sql`, built by `scripts/build_ask_stats.py`): 3,488
+players, 31,260 player-season rows (regular season and playoffs apart; a traded player has a row
+per team and one for the season) and 1,177 team-seasons. Averages and percentages use the NBA's
+style of minimum (70% of games or a qualifying total), which the page shows.
+
+**Checked**
+- `worker/scripts/check-ask-stats.mjs`: 34 known leaders and records through the real
+  tables, without a model. All 34 are right.
+- On staging (2027-01-02, commit 2e40022) with the real model, `worker/scripts/ask-stats-live.mjs`
+  asked 18 questions: 15 were answered correctly or correctly refused, in 1.6 to 4.0 s and about 31
+  neurons each. (The script printed 13; two expected answers in the fixture were wrong and are fixed.)
+  The three misses were false refusals: comparing two players, the best team to miss the playoffs,
+  and "by a Laker". One right answer came from a list of players the model guessed. Fixes for all of
+  these went to staging the same day (commit 2b043bc). Two of the questions are now examples in the
+  prompt, so they no longer test it; three new ones were added.
+- Second staging run (commit 2b043bc), 10 questions: 8 right, and the three misses fixed. It refused
+  "who was better in 2006, Dirk Nowitzki or Elton Brand?", and **gave one wrong answer**: it guessed
+  Michael Jordan, searched only him, and said he led the 1996 Bulls in rebounding. Players the
+  question doesn't name are now dropped, and two players named in full are always compared. Those two
+  fixes have tests but **have not been run against the real model yet**.
+
+**Known limits.** Career totals miss seasons before 1985–86, and the answer says so for players
+it affects. No stats against one opponent, game logs, ages, or playoff team ratings. Names follow
+the NBA's file ("Steven Smith", "Lafayette Lever"); `ALIASES` in `src/rag/stats_table.py` maps
+what people type.
+
+**Deploy, in this order** (staging; production adds these to Session 7's steps):
+1. `npx wrangler d1 migrations apply ASK_DB --remote --env staging` (from `worker/`). The Worker
+   needs `0003_ask_stats.sql`, because it writes `ask_log.searched`.
+2. `python scripts/build_ask_stats.py --env staging` (from the repo root, where `data/raw/` is).
+   Until the tables are filled, questions are answered as before.
+3. `npx wrangler deploy --env staging`.
+4. Push the site to the `staging` branch for the "Searched" line.
