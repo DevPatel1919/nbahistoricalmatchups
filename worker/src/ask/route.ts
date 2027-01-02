@@ -326,7 +326,7 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
     }
   };
   return eventStream(async (send) => {
-    const { asked, neurons: rewriteNeurons } = await orRefund(standalone(models, question, history));
+    const { asked, neurons: rewriteNeurons } = await orRefund(standalone(deps, question, history));
     const reread = asked === question ? {} : { asked };
     // "And what about the Warriors?" after a betting question is one too.
     if (askingToBet(asked)) {

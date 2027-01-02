@@ -306,6 +306,19 @@ describe("follow-up questions", () => {
     expect(got[1].data.text).toBe(REFUSAL_TEXT);
   });
 
+  it("tells the model which seasons were typed, and drops a rewrite that changes one", async () => {
+    const wrong = doubles(["What about the 2001-02 Lakers?", "Fine."]);
+    const got = await events(await ask({ question: "What about the 2001 Lakers?", history }, wrong));
+    expect(wrong.chats[0][1].content).toMatch(/<named>2000[-–]01 Los Angeles Lakers<\/named>/);
+    expect(got[0].data).toMatchObject({ linked: ["2001-lakers"] });
+    expect(got[0].data.asked).toBeUndefined();
+    const right = doubles(["Would the 1995-96 Bulls beat the 2000-01 Lakers?", "Fine."]);
+    right.opponents = async (key): Promise<Opponents> => (key === A ? { "2001-lakers": { p: 0.6, m: 2 } } : { [A]: { p: 0.4, m: -2 } });
+    expect((await events(await ask({ question: "Would they beat the 2001 Lakers?", history }, right)))[0].data.linked).toEqual([A, "2001-lakers"]);
+    const season = doubles(["Who won the 1996-97 championship?", "Fine."]);
+    expect((await events(await ask({ question: "And in 1996?", history }, season)))[0].data.asked).toBeUndefined();
+  });
+
   it("refuses a follow-up that turns out to be about betting", async () => {
     const backends = doubles(["Should I bet on the 2016-17 Warriors?"]);
     const got = await events(await ask({ question: "And the Warriors?", history }, backends));

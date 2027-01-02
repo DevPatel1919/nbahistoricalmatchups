@@ -1384,8 +1384,10 @@ with a history of chats. Nothing is deployed by merging: production's flag is st
 - `/ask` is the chat page. A matchup page's answer has "Ask a follow-up", which opens it
   as a chat.
 
-**Not measured:** how well the rewrite works with the real model. The tests use doubles.
-Try follow-ups on staging first. A follow-up should cost about 5 to 6 neurons more
+**Checked on staging (2027-01-02), 12 questions in 4 chats.** Follow-ups resolved "they",
+"their record" and "the year after" correctly. The model misread one year ("the 2001 Lakers"
+as 2001-02), so the rewrite is now told which seasons were typed, and is dropped if it changes
+one. Not a measured evaluation: there is no follow-up question set yet. A follow-up should cost about 5 to 6 neurons more
 (estimated from the prompt's length), so roughly 230 answers a day instead of 270 if most are follow-ups.
 
 **Deploy, in this order** (staging; production adds these to Session 7's steps):
