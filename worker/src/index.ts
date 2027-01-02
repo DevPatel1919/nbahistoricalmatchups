@@ -18,6 +18,7 @@
 //   POST /v1/daily/:n/result             { clientId, picks, score } -> { ok } (F12 Daily Three; a repeat is ignored)
 //   GET  /v1/daily/:n/stats              public, edge-cached -> DailyCrowdStats (daily.ts)
 //   POST /v1/ask                         { question, context? } or { context, suggested } -> event stream (F13, ask/route.ts)
+//   POST /v1/ask/usage                   { clientId? } -> { limit, remaining, resetsAt } (F13, ask/usage.ts)
 //   GET  /v1/dev/outbox?to=              local test doubles only -> last magic-link email
 //   GET  /v1/admin/flags?status=         ADMIN_TOKEN -> the review queue (admin.ts); 404 without the token
 //   POST /v1/admin/flags/:id             ADMIN_TOKEN { decision: "clear" | "uphold", note? } -> the decided flag
@@ -30,7 +31,7 @@
 // which requests read.
 
 import { decideFlag, listFlags, requireAdmin, sweepNow } from "./admin";
-import { askResponse, purgeAskLog } from "./ask/route";
+import { askResponse, askUsage, purgeAskLog } from "./ask/route";
 import { accountView, deleteAccount, requestMagicLink, setDisplayName, signOut, verifyMagicLink } from "./accounts";
 import { clientKey, createGuest, requireAccount, requireParticipant } from "./auth";
 import { crowdStatsResponse, recordResult } from "./daily";
@@ -90,6 +91,7 @@ async function route(request: Request, env: Env, services: Services): Promise<Re
   if (daily && method === "GET" && daily[2] === "stats") return crowdStatsResponse(env, daily[1]);
 
   if (method === "POST" && path === "/v1/ask") return askResponse(request, env, await clientKey(request, env), services.ask);
+  if (method === "POST" && path === "/v1/ask/usage") return json(await askUsage(request, env, await clientKey(request, env)));
 
   if (path.startsWith("/v1/admin/")) {
     await requireAdmin(request, env, await clientKey(request, env));

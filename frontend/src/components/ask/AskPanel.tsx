@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AskError, askCourt, askErrorMessage, splitCitations, type AskDone, type AskRequest, type AskSource, type Suggested } from "../../lib/askApi";
+import { useNavigate } from "react-router-dom";
+import { AskError, askCourt, askErrorMessage, type AskDone, type AskRequest, type AskSource, type Suggested } from "../../lib/askApi";
+import { addTurn, loadAsk, usageText } from "../../lib/askChats";
+import AskAnswer from "./AskAnswer";
 
 type Pair = { a: string; b: string };
 
@@ -11,38 +14,31 @@ const CHIPS: { kind: Suggested; label: string }[] = [
 
 const MAX_QUESTION = 300;
 
-/** A source's text without the lines that only repeat its title (chunks open with it). */
-function withoutTitle(source: AskSource): string {
-  const lines = source.text.split("\n");
-  const title = source.title.replace(/\.$/, "");
-  while (lines.length > 1 && lines[0].replace(/\.$/, "").startsWith(title)) lines.shift();
-  return lines.join("\n");
-}
-
-/** The question box: on a matchup page with suggested questions, on /ask without them. */
-export default function AskPanel({ pair }: { pair?: Pair }) {
+/** The question box on a matchup page. `names` says which matchup, for a chat that continues elsewhere. */
+export default function AskPanel({ pair, names }: { pair: Pair; names: string }) {
+  const navigate = useNavigate();
   const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState("");
   const [sources, setSources] = useState<AskSource[]>([]);
   const [done, setDone] = useState<AskDone | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [opened, setOpened] = useState<string | null>(null);
   const inFlight = useRef<AbortController | null>(null);
 
   // A question still on its way is dropped. ResultPage keys the panel by matchup, so a new one starts clean.
   useEffect(() => () => inFlight.current?.abort(), []);
 
-  const run = async (body: AskRequest) => {
+  const run = async (label: string, body: AskRequest) => {
     inFlight.current?.abort();
     const controller = new AbortController();
     inFlight.current = controller;
     setBusy(true);
+    setAsked(label);
     setAnswer("");
     setSources([]);
     setDone(null);
     setFailure(null);
-    setOpened(null);
     try {
       await askCourt(
         body,
@@ -66,10 +62,15 @@ export default function AskPanel({ pair }: { pair?: Pair }) {
     event.preventDefault();
     const text = question.trim();
     if (!text || busy) return;
-    void run(pair ? { question: text, context: pair } : { question: text });
+    void run(text, { question: text, context: pair, clientId: loadAsk().clientId });
   };
 
-  const openedSource = sources.find((s) => s.label === opened);
+  const continueChat = () => {
+    if (!done) return;
+    const id = crypto.randomUUID();
+    addTurn(id, { question: asked + " (" + names + ")", answer, sources, grounded: done.grounded, fallback: done.fallback });
+    void navigate("/ask?c=" + id);
+  };
 
   return (
     <section className="ask" aria-labelledby="ask-heading">
@@ -77,19 +78,17 @@ export default function AskPanel({ pair }: { pair?: Pair }) {
         Ask the Court
       </h2>
 
-      {pair && (
-        <div className="ask__chips">
-          {CHIPS.map((chip) => (
-            <button key={chip.kind} type="button" className="btn btn--small" disabled={busy} onClick={() => void run({ context: pair, suggested: chip.kind })}>
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="ask__chips">
+        {CHIPS.map((chip) => (
+          <button key={chip.kind} type="button" className="btn btn--small" disabled={busy} onClick={() => void run(chip.label, { context: pair, suggested: chip.kind })}>
+            {chip.label}
+          </button>
+        ))}
+      </div>
 
-      <form className="ask__form" onSubmit={submit}>
+      <form onSubmit={submit}>
         <label htmlFor="ask-question" className="ask__label">
-          {pair ? "Or ask your own question about this matchup" : "Ask about any team-season, era, or how the simulator works"}
+          Or ask your own question about this matchup
         </label>
         <div className="ask__row">
           <input
@@ -98,7 +97,7 @@ export default function AskPanel({ pair }: { pair?: Pair }) {
             type="text"
             value={question}
             maxLength={MAX_QUESTION}
-            placeholder={pair ? "How sure is the simulator here?" : "Who had the best defence of the 1990s?"}
+            placeholder="How sure is the simulator here?"
             onChange={(event) => setQuestion(event.target.value)}
           />
           <button type="submit" className="btn btn--primary" disabled={busy || !question.trim()}>
@@ -114,42 +113,17 @@ export default function AskPanel({ pair }: { pair?: Pair }) {
           </p>
         )}
         {failure && <p className="ask__failure">{failure}</p>}
-        {answer && (
-          <p className="ask__answer">
-            {splitCitations(answer).map((part, i) =>
-              "text" in part ? (
-                <span key={i}>{part.text}</span>
-              ) : (
-                <span key={i} className="ask__cites">
-                  {part.labels.map((label) => {
-                    const index = sources.findIndex((s) => s.label === label);
-                    if (index < 0) return null;
-                    return (
-                      <button
-                        key={label}
-                        type="button"
-                        className="ask__cite"
-                        aria-expanded={opened === label}
-                        aria-label={"Source " + (index + 1) + ": " + sources[index].title}
-                        onClick={() => setOpened(opened === label ? null : label)}
-                      >
-                        {index + 1}
-                      </button>
-                    );
-                  })}
-                </span>
-              ),
-            )}
-          </p>
-        )}
-        {openedSource && (
-          <div className="ask__source">
-            <p className="ask__source-title">{openedSource.title}</p>
-            <p className="ask__source-text">{withoutTitle(openedSource)}</p>
-          </div>
-        )}
-        {done && !done.grounded && <p className="ask__note">Some details were removed because they couldn't be checked against the site's data.</p>}
+        {answer && <AskAnswer key={asked} answer={answer} sources={sources} grounded={done?.grounded ?? true} />}
       </div>
+
+      {done && (
+        <p className="ask__more">
+          <button type="button" className="btn btn--small" onClick={continueChat}>
+            Ask a follow-up
+          </button>
+          {done.usage && <span className="ask__left">{usageText(done.usage)}</span>}
+        </p>
+      )}
 
       <p className="ask__disclaimer">
         {done?.fallback

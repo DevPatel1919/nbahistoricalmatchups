@@ -6,10 +6,13 @@
 import { DUEL_API } from "./duelApi";
 
 export type AskSource = { label: string; id: string | null; title: string; kind: string; text: string };
-export type AskMeta = { askId: string; linked: string[]; sources: AskSource[] };
-export type AskDone = { grounded: boolean; removed: number; citations: string[]; fallback: boolean };
+/** asked: how the Worker read a follow-up, when that differs from what was typed. */
+export type AskMeta = { askId: string; linked: string[]; sources: AskSource[]; asked?: string };
+/** The visitor's day: questions are counted per UTC day, and resetsAt is when the next one starts. */
+export type AskUsage = { limit: number; remaining: number; resetsAt: number };
+export type AskDone = { grounded: boolean; removed: number; citations: string[]; fallback: boolean; usage?: AskUsage };
 export type Suggested = "why" | "defence" | "limits";
-export type AskRequest = { question?: string; context?: { a: string; b: string }; suggested?: Suggested };
+export type AskRequest = { question?: string; context?: { a: string; b: string }; suggested?: Suggested; history?: { question: string; answer: string }[]; clientId?: string };
 export type AskHandlers = { onMeta(meta: AskMeta): void; onText(text: string): void; onDone(done: AskDone): void };
 
 export class AskError extends Error {
@@ -25,6 +28,8 @@ export function askErrorMessage(code: string): string {
   switch (code) {
     case "rate_limited":
       return "That's a lot of questions. Give it a minute and try again.";
+    case "ask_daily_limit":
+      return "That's all your questions for today. The suggested questions on a matchup page still work.";
     case "ask_budget":
       return "Ask the Court is resting until tomorrow. The suggested questions on a matchup page still work.";
     case "ask_disabled":
@@ -119,4 +124,19 @@ export async function askCourt(body: AskRequest, handlers: AskHandlers, signal?:
     if (done) break;
   }
   if (!finished) throw new AskError("internal");
+}
+
+/** What's left of the visitor's day, or null if the API can't say; the page works without it. */
+export async function askUsage(clientId: string): Promise<AskUsage | null> {
+  if (!DUEL_API) return null;
+  try {
+    const response = await fetch(DUEL_API + "/v1/ask/usage", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ clientId }),
+    });
+    return response.ok ? ((await response.json()) as AskUsage) : null;
+  } catch {
+    return null;
+  }
 }

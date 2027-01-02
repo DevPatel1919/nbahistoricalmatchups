@@ -204,8 +204,12 @@ export async function retrieve(deps: AskDeps, question: string, context: PageCon
 
 export type Answer = { text: string; grounded: boolean; firstPass: boolean; regenerated: boolean; removed: number; citations: string[]; neurons: number };
 
-/** Steps 8-10: one model call, the grounding check, one regeneration, then stripping. */
-export async function generate(deps: AskDeps, question: string, got: Retrieved): Promise<Answer> {
+/**
+ * Steps 8-10: one model call, the grounding check, one regeneration, then stripping.
+ * The check lets an answer repeat numbers from `typed`, the visitor's own words. For a
+ * follow-up those differ from `question`, which a model wrote and could have added a number to.
+ */
+export async function generate(deps: AskDeps, question: string, got: Retrieved, typed = question): Promise<Answer> {
   const { chunks, models } = deps;
   const sources = sourcesOf(got.facts, got.chunkIds, chunks);
   const texts = got.chunkIds.map((id) => promptText(chunks.get(id) as Chunk));
@@ -216,7 +220,7 @@ export async function generate(deps: AskDeps, question: string, got: Retrieved):
   const first = await models.chat(messages, MAX_TOKENS);
   let neurons = first.neurons;
   let text = first.text;
-  let report = check(text, sources, question);
+  let report = check(text, sources, typed);
   const firstPass = report.ok;
   let regenerated = false;
   if (!report.ok) {
@@ -227,7 +231,7 @@ export async function generate(deps: AskDeps, question: string, got: Retrieved):
     neurons += retry.neurons;
     text = retry.text;
     regenerated = true;
-    report = check(text, sources, question);
+    report = check(text, sources, typed);
   }
   const grounded = report.ok;
   let removed = 0;

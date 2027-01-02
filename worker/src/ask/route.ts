@@ -1,25 +1,30 @@
 // POST /v1/ask: Ask the Court (F13, docs/product/features/F13-ask-the-court.md).
 //
-//   { question, context?: { a, b } }                free text: the model pipeline
-//   { context: { a, b }, suggested }                a suggested question: a template, no model
+//   { question, context?: { a, b }, history?, clientId? }   free text: the model pipeline
+//   { context: { a, b }, suggested }                         a suggested question: a template, no model
+//
+// history is the chat's last turns, [{ question, answer }], oldest first; a follow-up
+// is first rewritten to stand alone (conversation.ts). clientId is the browser's
+// random id, which the daily allowance is counted against (usage.ts).
 //
 // The response is text/event-stream, with events in this order:
-//   meta   { askId, linked, sources: [{ label, id, title, kind, text }] }
+//   meta   { askId, linked, sources: [{ label, id, title, kind, text }], asked? }   asked: how a follow-up was read
 //   token  { text }
-//   done   { grounded, removed, citations, fallback, neurons }
+//   done   { grounded, removed, citations, fallback, neurons, usage? }
 //   error  { code }  instead of what's left, if something fails mid-answer
 //
 // The answer is checked before any of it is sent, so nothing a visitor reads can
 // fail the grounding check; "token" carries the checked text, not model tokens.
 // Guards answer as plain JSON errors, like every other route.
 //
-// Free text stops at ASK_ENABLED (the kill switch) and at ASK_DAILY_NEURON_BUDGET,
-// which keeps the feature inside Workers AI's free allowance. Suggested questions
+// Free text stops at ASK_ENABLED (the kill switch), at the visitor's daily allowance,
+// and at ASK_DAILY_NEURON_BUDGET, which keeps the feature inside Workers AI's free allowance. Suggested questions
 // use no model, so they keep working past both.
 
 import type { Env } from "../env";
 import { ApiError, readJson } from "../http";
 import { enforce, LIMITS } from "../ratelimit";
+import { isSmallTalk, MAX_QUESTION, parseHistory, SMALL_TALK_REPLY, standalone, type Turn } from "./conversation";
 import { Linker, type IndexTeam } from "./linker";
 import {
   askingToBet,
@@ -34,8 +39,10 @@ import {
   type PageContext,
 } from "./pipeline";
 import { SUGGESTED, templateAnswer, Tools, type Facts, type ModelInputs, type Opponents, type Suggested } from "./tools";
+import { parseClientId, purgeUsage, readUsage, takeQuestion, utcDay, type Usage } from "./usage";
 
-const MAX_QUESTION = 300;
+// Three turns of chat, each a question and an answer, fit with room for escapes.
+const MAX_BODY = 8192;
 const KEY = /^\d{4}-[a-z0-9-]{1,40}$/;
 // A free-text answer rarely costs more than this; the check is before the call.
 const ANSWER_ESTIMATE = 60;
@@ -179,10 +186,6 @@ function realBackends(env: Env): AskBackends {
 // Budget and log
 // ---------------------------------------------------------------------------
 
-function utcDay(now: number): string {
-  return new Date(now).toISOString().slice(0, 10);
-}
-
 async function spentToday(db: D1Database, now: number): Promise<number> {
   const row = await db.prepare("SELECT neurons FROM ask_budget WHERE day = ?").bind(utcDay(now)).first<{ neurons: number }>();
   return row?.neurons ?? 0;
@@ -195,22 +198,23 @@ async function charge(db: D1Database, now: number, neurons: number): Promise<voi
     .run();
 }
 
-type LogRow = { id: string; question: string; linked: string[]; sources: string[]; grounded: boolean; fallback: boolean; latencyMs: number };
+type LogRow = { id: string; question: string; asked?: string; linked: string[]; sources: string[]; grounded: boolean; fallback: boolean; latencyMs: number };
 
 async function writeLog(env: Env, db: D1Database, now: number, row: LogRow): Promise<void> {
   if (env.ASK_LOG_QUESTIONS !== "1") return;
   await db
-    .prepare("INSERT INTO ask_log (id, created_at, question, linked, sources, grounded, fallback, latency_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(row.id, now, row.question, JSON.stringify(row.linked), JSON.stringify(row.sources), row.grounded ? 1 : 0, row.fallback ? 1 : 0, row.latencyMs)
+    .prepare("INSERT INTO ask_log (id, created_at, question, linked, sources, grounded, fallback, latency_ms, asked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(row.id, now, row.question, JSON.stringify(row.linked), JSON.stringify(row.sources), row.grounded ? 1 : 0, row.fallback ? 1 : 0, row.latencyMs, row.asked ?? null)
     .run();
 }
 
-/** Scheduled: asked questions are kept for 30 days (the About page says so). */
+/** Scheduled: asked questions are kept for 30 days and daily counts for two (the About page says so). */
 export async function purgeAskLog(env: Env, now: number): Promise<void> {
   if (!env.ASK_DB) return;
   await env.ASK_DB.batch([
     env.ASK_DB.prepare("DELETE FROM ask_log WHERE created_at < ?").bind(now - LOG_RETENTION_MS),
     env.ASK_DB.prepare("DELETE FROM ask_budget WHERE day < ?").bind(utcDay(now - BUDGET_RETENTION_MS)),
+    purgeUsage(env.ASK_DB, now),
   ]);
 }
 
@@ -218,11 +222,12 @@ export async function purgeAskLog(env: Env, now: number): Promise<void> {
 // Request
 // ---------------------------------------------------------------------------
 
-type Parsed = { question: string; context: PageContext | null; suggested: Suggested | null };
+type Parsed = { question: string; context: PageContext | null; suggested: Suggested | null; history: Turn[]; clientId: string | null };
 
 function parseBody(body: unknown): Parsed {
   if (typeof body !== "object" || body === null) throw new ApiError("bad_request");
-  const { question, context, suggested } = body as { question?: unknown; context?: unknown; suggested?: unknown };
+  const { question, context, suggested, history, clientId } = body as Record<string, unknown>;
+  const client = parseClientId(clientId);
   let page: PageContext | null = null;
   if (context !== undefined && context !== null) {
     const { a, b } = context as { a?: unknown; b?: unknown };
@@ -231,12 +236,12 @@ function parseBody(body: unknown): Parsed {
   }
   if (suggested !== undefined && suggested !== null) {
     if (!SUGGESTED.includes(suggested as Suggested) || !page) throw new ApiError("bad_request");
-    return { question: "", context: page, suggested: suggested as Suggested };
+    return { question: "", context: page, suggested: suggested as Suggested, history: [], clientId: client };
   }
   if (typeof question !== "string") throw new ApiError("bad_request");
   const text = question.trim();
   if (!text || text.length > MAX_QUESTION) throw new ApiError("bad_request");
-  return { question: text, context: page, suggested: null };
+  return { question: text, context: page, suggested: null, history: parseHistory(history), clientId: client };
 }
 
 type Send = (event: string, data: unknown) => Promise<void>;
@@ -269,7 +274,7 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
   const scale = Number(env.RATE_LIMIT_SCALE);
   await enforce(env.RATE_LIMITS, LIMITS.askPerIpMinute, ipKey, scale, now);
   await enforce(env.RATE_LIMITS, LIMITS.askPerIpDay, ipKey, scale, now);
-  const { question, context, suggested } = parseBody(await readJson(request, 2048));
+  const { question, context, suggested, history, clientId } = parseBody(await readJson(request, MAX_BODY));
 
   const db = env.ASK_DB;
   const data = db ? await loadData(env) : null;
@@ -294,10 +299,12 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
 
   if (env.ASK_ENABLED !== "1") throw new ApiError("ask_disabled");
 
-  if (askingToBet(question)) {
+  // Neither needs a model, so neither uses up a question.
+  const canned = askingToBet(question) ? BETTING_REFUSAL : isSmallTalk(question) ? SMALL_TALK_REPLY : null;
+  if (canned !== null) {
     return eventStream(async (send) => {
       await send("meta", { askId, linked: [], sources: [] });
-      await send("token", { text: BETTING_REFUSAL });
+      await send("token", { text: canned });
       await send("done", { grounded: true, removed: 0, citations: [], fallback: false, neurons: 0 });
       await writeLog(env, db, now, { id: askId, question, linked: [], sources: [], grounded: true, fallback: false, latencyMs: Date.now() - started });
     });
@@ -305,10 +312,32 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
 
   const budget = Number(env.ASK_DAILY_NEURON_BUDGET);
   if (!Number.isFinite(budget) || (await spentToday(db, now)) + ANSWER_ESTIMATE > budget) throw new ApiError("ask_budget");
+  const allowance = await takeQuestion(env, db, clientId, ipKey, now);
 
   const deps: AskDeps = { chunks: data.chunks, titles: data.titles, linker: data.linker, tools, models };
+  // A question the service couldn't answer is given back. A visitor who leaves mid-answer
+  // has still spent the model call, so a failed send isn't refunded.
+  const orRefund = async <T>(work: Promise<T>): Promise<T> => {
+    try {
+      return await work;
+    } catch (error) {
+      await allowance.refund();
+      throw error;
+    }
+  };
   return eventStream(async (send) => {
-    const got = await retrieve(deps, question, context);
+    const { asked, neurons: rewriteNeurons } = await orRefund(standalone(deps, question, history));
+    const reread = asked === question ? {} : { asked };
+    // "And what about the Warriors?" after a betting question is one too.
+    if (askingToBet(asked)) {
+      await charge(db, now, rewriteNeurons);
+      await send("meta", { askId, linked: [], sources: [], ...reread });
+      await send("token", { text: BETTING_REFUSAL });
+      await send("done", { grounded: true, removed: 0, citations: [], fallback: false, neurons: rewriteNeurons, usage: await readUsage(env, db, clientId, ipKey, now) });
+      await writeLog(env, db, now, { id: askId, question, ...reread, linked: [], sources: [], grounded: true, fallback: false, latencyMs: Date.now() - started });
+      return;
+    }
+    const got = await orRefund(retrieve(deps, asked, context));
     const sources = [
       ...factSources(got.facts),
       ...got.chunkIds.map((id, i) => {
@@ -316,9 +345,9 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
         return { label: "C" + (i + 1), id, title: chunk.title, kind: chunk.type, text: promptText(chunk) };
       }),
     ];
-    await send("meta", { askId, linked: got.link.keys, sources });
-    const answer = await generate(deps, question, got);
-    const neurons = got.neurons + answer.neurons;
+    await send("meta", { askId, linked: got.link.keys, sources, ...reread });
+    const answer = await orRefund(generate(deps, asked, got, question));
+    const neurons = rewriteNeurons + got.neurons + answer.neurons;
     await charge(db, now, neurons);
     await send("token", { text: answer.text });
     await send("done", {
@@ -329,10 +358,12 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
       firstPass: answer.firstPass,
       regenerated: answer.regenerated,
       neurons,
+      usage: await readUsage(env, db, clientId, ipKey, now),
     });
     await writeLog(env, db, now, {
       id: askId,
       question,
+      ...reread,
       linked: got.link.keys,
       sources: got.chunkIds,
       grounded: answer.grounded,
@@ -340,4 +371,12 @@ export async function askResponse(request: Request, env: Env, ipKey: string, bac
       latencyMs: Date.now() - started,
     });
   });
+}
+
+/** POST /v1/ask/usage: what's left of the visitor's day, for the page to show before the first question. */
+export async function askUsage(request: Request, env: Env, ipKey: string, now = Date.now()): Promise<Usage> {
+  const body = (await readJson(request, 256)) as { clientId?: unknown } | null;
+  const clientId = parseClientId(body?.clientId);
+  if (!env.ASK_DB) throw new ApiError("ask_unavailable");
+  return readUsage(env, env.ASK_DB, clientId, ipKey, now);
 }

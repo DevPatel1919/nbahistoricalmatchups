@@ -3157,6 +3157,261 @@ select {
   margin: 12px 0 0;
 }
 
+.ask__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 0;
+}
+
+.ask__left {
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}
+
+/* The chat at /ask (F13 Session 8) */
+.chat {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.chat__side {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+}
+
+.chat__side-bar {
+  display: flex;
+  gap: 8px;
+}
+
+.chat__toggle {
+  display: none;
+}
+
+.chat__list ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat__item {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.chat__open {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat__open:hover,
+.chat__open[aria-current="true"] {
+  background: var(--bg-elevated);
+}
+
+.chat__title {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__day,
+.chat__where,
+.chat__foot {
+  color: var(--text-dim);
+  font-size: 0.8125rem;
+}
+
+.chat__delete {
+  min-width: 36px;
+  padding: 0 8px;
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat__delete:hover,
+.chat__clear:hover {
+  color: var(--loss);
+}
+
+.chat__clear {
+  padding: 8px 10px;
+  color: var(--text-dim);
+  background: transparent;
+  border: 0;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chat__where,
+.chat__list .ask__note {
+  margin: 12px 10px 0;
+}
+
+.chat__main {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 220px);
+}
+
+.chat__heading {
+  margin: 0 0 8px;
+  font-family: var(--font-score);
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.chat__heading--small {
+  margin-bottom: 20px;
+  font-size: 1.5rem;
+}
+
+.chat__starters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.chat__starter {
+  padding: 14px 16px;
+  color: var(--text);
+  background: var(--bg-card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat__starter:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.chat__starter:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chat__log {
+  flex: 1;
+}
+
+.chat__turn {
+  margin-bottom: 26px;
+}
+
+.chat__question {
+  width: fit-content;
+  max-width: 85%;
+  margin: 0 0 12px auto;
+  padding: 10px 14px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: var(--radius) var(--radius) 4px var(--radius);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.chat__answer {
+  max-width: 68ch;
+}
+
+.chat__asked {
+  margin: 0 0 4px;
+  color: var(--text-dim);
+  font-size: 0.875rem;
+}
+
+.chat__form {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--bg);
+}
+
+.chat__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.chat__input {
+  min-height: 44px;
+  max-height: 8em;
+  field-sizing: content;
+  resize: none;
+}
+
+.ask__input::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+.chat__input:disabled {
+  opacity: 0.5;
+}
+
+.chat__foot {
+  margin: 8px 0 0;
+}
+
+.chat__foot strong {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .chat {
+    display: block;
+  }
+
+  .chat__side {
+    position: static;
+    max-height: none;
+    margin-bottom: 20px;
+  }
+
+  .chat__toggle {
+    display: inline-flex;
+  }
+
+  .chat__side:not(.chat__side--open) .chat__list {
+    display: none;
+  }
+
+  .chat__main {
+    min-height: calc(100vh - 300px);
+  }
+}
+
 /* --- Mystery Opponent (F14) ------------------------------------------------*/
 
 .arena .mystery h1 {
